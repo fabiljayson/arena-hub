@@ -6,4 +6,13 @@
   body {
     @apply bg-arena-bg text-slate-200 antialiased;
   }
+  ::selection {
+    @apply bg-indigo-500/40 text-white;
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-white/5 backdrop-blur border border-white/10;
+  }
 }

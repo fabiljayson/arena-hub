@@ -48,7 +48,11 @@ export async function listTournaments(f: {
   if (f.gameId) { where.push('t.game_id = ?'); params.push(f.gameId); }
   if (f.platformId) { where.push('t.platform_id = ?'); params.push(f.platformId); }
   if (f.featured) where.push('t.is_featured = 1');
-  if (f.teamSize) { where.push('t.team_size = ?'); params.push(f.teamSize); }
+  if (f.teamSize) {
+    // teamSize=1 → solo strict ; >1 → "au moins N" (couvre toutes les tailles d'équipe)
+    where.push(f.teamSize > 1 ? 't.team_size >= ?' : 't.team_size = ?');
+    params.push(f.teamSize);
+  }
   if (f.search) {
     where.push('(t.title LIKE ? OR t.subtitle LIKE ? OR g.name LIKE ?)');
     const like = `%${f.search}%`;

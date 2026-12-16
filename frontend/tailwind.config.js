@@ -8,6 +8,12 @@ export default {
         sans: ['"Plus Jakarta Sans"', 'sans-serif'],
       },
       colors: {
+        gold: {
+          300: '#FCD34D',
+          400: '#FBBF24',
+          500: '#F59E0B',
+          600: '#D97706',
+        },
         arena: {
           bg: '#070B14',
           card: '#0F1624',
