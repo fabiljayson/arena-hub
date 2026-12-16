@@ -126,6 +126,14 @@ export function useToast() {
   return useContext(ToastContext);
 }
 
+// Applique une classe utilitaire sur <body> le temps du montage (ex. 'bg-solid' pour les écrans denses)
+export function useBodyClass(className: string) {
+  useEffect(() => {
+    document.body.classList.add(className);
+    return () => document.body.classList.remove(className);
+  }, [className]);
+}
+
 const TOAST_ICONS: Record<ToastKind, typeof CheckCircle2> = {
   success: CheckCircle2, error: AlertTriangle, info: Info,
 };

@@ -7,7 +7,7 @@ import type {
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
-import { Button, DashTabs, SkeletonTable, useToast } from '../../components/primitives';
+import { Button, DashTabs, SkeletonTable, useToast, useBodyClass } from '../../components/primitives';
 
 function msg(e: unknown) {
   return e instanceof ApiRequestError ? e.apiError.message : 'Une erreur est survenue';
@@ -377,6 +377,7 @@ function ResultsPanel({ tournament, regs }: { tournament: TournamentDetail; regs
 
 // ── Page ────────────────────────────────────────────────────────────
 export default function TournamentManage() {
+  useBodyClass('bg-solid');
   const { id } = useParams<{ id: string }>();
   const tid = Number(id);
   const [t, setT] = useState<TournamentDetail | null>(null);

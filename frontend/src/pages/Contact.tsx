@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Mail, ShieldAlert, HelpCircle } from 'lucide-react';
 import { PageHeader, inputCls, Field } from '../components/ui';
+import { useBodyClass } from '../components/primitives';
 
 export default function Contact() {
+  useBodyClass('bg-solid');
   const [sent, setSent] = useState(false);
   const [form, setForm] = useState({ subject: '', message: '' });
 

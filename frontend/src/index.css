@@ -16,8 +16,28 @@
   }
 
   body {
-    @apply bg-arena-bg text-slate-200 antialiased;
+    @apply text-slate-200 antialiased;
     text-rendering: optimizeLegibility;
+    /* Arena backdrop : artwork 4K atténué par un dégradé navy (lisibilité),
+       indice/émeraude en halo, retour au #070B14 en bas de page */
+    background-color: #070B14;
+    background-image:
+      radial-gradient(1200px 600px at 15% -5%, rgba(99, 102, 241, 0.16), transparent 60%),
+      radial-gradient(900px 500px at 90% 10%, rgba(16, 185, 129, 0.10), transparent 55%),
+      linear-gradient(180deg, rgba(7, 11, 20, 0.62) 0%, rgba(7, 11, 20, 0.86) 38%, #070B14 78%),
+      url('/assets/bg/arena-bg.webp');
+    background-size: auto, auto, cover, cover;
+    background-position: center, center, center, center;
+    background-repeat: no-repeat;
+    background-attachment: fixed, fixed, scroll, fixed;
+  }
+
+  /* Pages à contenu dense : fond plein, sans artwork */
+  body.bg-solid {
+    background-image:
+      radial-gradient(1200px 600px at 15% -5%, rgba(99, 102, 241, 0.16), transparent 60%),
+      radial-gradient(900px 500px at 90% 10%, rgba(16, 185, 129, 0.10), transparent 55%),
+      #070B14;
   }
 
   ::selection {

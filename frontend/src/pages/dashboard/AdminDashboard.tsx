@@ -5,7 +5,7 @@ import type {
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, inputCls, selectCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
-import { Button, DashTabs, SkeletonTable, StatCard, useToast } from '../../components/primitives';
+import { Button, DashTabs, SkeletonTable, StatCard, useToast, useBodyClass } from '../../components/primitives';
 import { GameArt } from '../../lib/gameAssets';
 
 function msg(e: unknown) {
@@ -338,6 +338,7 @@ const TABS = [
 ] as const;
 
 export default function AdminDashboard() {
+  useBodyClass('bg-solid');
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('overview');
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

@@ -5,7 +5,7 @@ import { api, ApiRequestError } from '../../lib/api';
 import type { OrgApplication, TournamentDetail, TournamentSummary } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
-import { Button, SkeletonTable, useToast } from '../../components/primitives';
+import { Button, SkeletonTable, useToast, useBodyClass } from '../../components/primitives';
 import { TournamentForm, detailToForm, type TournamentFormValue } from '../../components/TournamentForm';
 import { GameArt } from '../../lib/gameAssets';
 
@@ -74,6 +74,7 @@ function ApplyCard() {
 }
 
 export default function OrganizerDashboard() {
+  useBodyClass('bg-solid');
   const [items, setItems] = useState<MineItem[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [mode, setMode] = useState<'list' | 'create' | 'edit'>('list');

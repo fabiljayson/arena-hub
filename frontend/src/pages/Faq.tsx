@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../components/ui';
+import { useBodyClass } from '../components/primitives';
 
 const FAQS = [
   {
@@ -29,6 +30,7 @@ const FAQS = [
 ];
 
 export default function Faq() {
+  useBodyClass('bg-solid');
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <PageHeader title="Questions fréquentes" subtitle="Tout ce qu'il faut savoir pour participer ou organiser." />

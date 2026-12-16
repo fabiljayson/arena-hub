@@ -8,7 +8,7 @@ import type {
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
-import { Button, DashTabs, SkeletonTable, useToast } from '../../components/primitives';
+import { Button, DashTabs, SkeletonTable, useToast, useBodyClass } from '../../components/primitives';
 import { GameArt } from '../../lib/gameAssets';
 
 function useTab<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
@@ -363,6 +363,7 @@ const TABS = [
 ] as const;
 
 export default function PlayerDashboard() {
+  useBodyClass('bg-solid');
   const { user, logout } = useAuth();
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('inscriptions');
 

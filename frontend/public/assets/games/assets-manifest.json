@@ -1,23 +1,25 @@
 {
   "generatedAt": "2026-12-16",
-  "description": "Assets de jeux ARENA HUB — provenance Wikimedia Commons / Wikipedia (fair use pour covers, PD pour logos, CC BY-SA pour Rocket League). Usage interne plateforme de tournois ; aucune revente.",
+  "description": "Assets de jeux ARENA HUB — artwork haute résolution (4K) via 4kwallpapers.com, dérivés WebP cover 3:4 / banner 16:9 / thumb 1:1. Usage interne plateforme de tournois ; aucune revente ni redistribution.",
   "fallback": "/assets/games/_fallback.webp",
   "games": [
     {
       "slug": "ea-sports-fc-26",
-      "name": "EA Sports FC 26",
+      "name": "EA SPORTS FC 26",
       "assets": {
         "cover": "/assets/games/ea-sports-fc-26/cover.webp",
         "banner": "/assets/games/ea-sports-fc-26/banner.webp",
         "thumb": "/assets/games/ea-sports-fc-26/thumb.webp"
       },
       "source": {
-        "artwork": "https://upload.wikimedia.org/wikipedia/en/2/2f/FC_26_Cover.png",
-        "artworkFile": "File:FC 26 Cover.png",
-        "page": "https://en.wikipedia.org/wiki/EA_Sports_FC_26",
-        "license": "Fair use"
+        "artwork": "https://4kwallpapers.com/games/ea-sports-fc-26-key-26590.html",
+        "artworkFile": "ea-sports-fc-26-key-3840x2160-26590.jpg",
+        "resolution": "3840x2160",
+        "provider": "4kwallpapers.com",
+        "license": "Promo/key art © respective publisher; hosted for internal tournament-platform use only — no redistribution"
       },
-      "downloadedAt": "2026-12-16"
+      "downloadedAt": "2026-12-16",
+      "artworkTitle": "EA Sports FC 26 Key Art"
     },
     {
       "slug": "pubg-mobile",
@@ -28,16 +30,14 @@
         "thumb": "/assets/games/pubg-mobile/thumb.webp"
       },
       "source": {
-        "artwork": "https://upload.wikimedia.org/wikipedia/en/4/44/PlayerUnknown%27s_Battlegrounds_Mobile.webp",
-        "artworkFile": "File:PlayerUnknown's Battlegrounds Mobile.webp",
-        "page": "https://en.wikipedia.org/wiki/PUBG_Mobile",
-        "license": "Fair use",
-        "logo": "https://upload.wikimedia.org/wikipedia/commons/2/27/PUBG_Mobile_simple_logo_black.svg",
-        "logoFile": "File:PUBG Mobile simple logo black.svg",
-        "logoLicense": "Public domain"
+        "artwork": "https://4kwallpapers.com/games/pubg-mobile-19041.html",
+        "artworkFile": "pubg-mobile-3840x2160-19041.jpg",
+        "resolution": "3840x2160",
+        "provider": "4kwallpapers.com",
+        "license": "Promo/key art © respective publisher; hosted for internal tournament-platform use only — no redistribution"
       },
       "downloadedAt": "2026-12-16",
-      "note": "cover = logo sur fond arena (key art indisponible en haute résolution); banner/thumb dérivés du logo ou de captures fair-use"
+      "artworkTitle": "PUBG Mobile Parachute Landing"
     },
     {
       "slug": "cod-mobile",
@@ -48,16 +48,14 @@
         "thumb": "/assets/games/cod-mobile/thumb.webp"
       },
       "source": {
-        "artwork": "https://upload.wikimedia.org/wikipedia/en/7/77/CoD-Mobile-Gameplay.jpg",
-        "artworkFile": "File:CoD-Mobile-Gameplay.jpg",
-        "page": "https://en.wikipedia.org/wiki/Call_of_Duty:_Mobile",
-        "license": "Fair use",
-        "logo": "https://upload.wikimedia.org/wikipedia/commons/3/37/Call_of_Duty_Mobile_2023_logo.svg",
-        "logoFile": "File:Call of Duty Mobile 2023 logo.svg",
-        "logoLicense": "Public domain"
+        "artwork": "https://4kwallpapers.com/games/call-of-duty-mobile-12520.html",
+        "artworkFile": "call-of-duty-mobile-3840x2160-12520.jpg",
+        "resolution": "3840x2160",
+        "provider": "4kwallpapers.com",
+        "license": "Promo/key art © respective publisher; hosted for internal tournament-platform use only — no redistribution"
       },
       "downloadedAt": "2026-12-16",
-      "note": "cover = logo sur fond arena (key art indisponible en haute résolution); banner/thumb dérivés du logo ou de captures fair-use"
+      "artworkTitle": "Call of Duty Mobile Heist"
     },
     {
       "slug": "tekken-8",
@@ -68,12 +66,14 @@
         "thumb": "/assets/games/tekken-8/thumb.webp"
       },
       "source": {
-        "artwork": "https://upload.wikimedia.org/wikipedia/en/b/b4/Tekken_8_cover_art.jpg",
-        "artworkFile": "File:Tekken 8 cover art.jpg",
-        "page": "https://en.wikipedia.org/wiki/Tekken_8",
-        "license": "Fair use"
+        "artwork": "https://4kwallpapers.com/games/akuma-tekken-8-2025-games-22647.html",
+        "artworkFile": "akuma-tekken-8-2025-games-3840x2160-22647.jpg",
+        "resolution": "3840x2160",
+        "provider": "4kwallpapers.com",
+        "license": "Promo/key art © respective publisher; hosted for internal tournament-platform use only — no redistribution"
       },
-      "downloadedAt": "2026-12-16"
+      "downloadedAt": "2026-12-16",
+      "artworkTitle": "Akuma Tekken 8"
     },
     {
       "slug": "valorant",
@@ -84,16 +84,14 @@
         "thumb": "/assets/games/valorant/thumb.webp"
       },
       "source": {
-        "artwork": "https://upload.wikimedia.org/wikipedia/en/b/ba/Valorant_cover.jpg",
-        "artworkFile": "File:Valorant cover.jpg",
-        "page": "https://en.wikipedia.org/wiki/Valorant",
-        "license": "Fair use",
-        "logo": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Valorant_logo_-_pink_color_version.svg",
-        "logoFile": "File:Valorant logo - pink color version.svg",
-        "logoLicense": "Public domain"
+        "artwork": "https://4kwallpapers.com/games/valorant-colorful-28072.html",
+        "artworkFile": "valorant-colorful-3840x2160-28072.jpg",
+        "resolution": "3840x2160",
+        "provider": "4kwallpapers.com",
+        "license": "Promo/key art © respective publisher; hosted for internal tournament-platform use only — no redistribution"
       },
       "downloadedAt": "2026-12-16",
-      "note": "cover = logo sur fond arena (key art indisponible en haute résolution); banner/thumb dérivés du logo ou de captures fair-use"
+      "artworkTitle": "Valorant Colorful"
     },
     {
       "slug": "league-of-legends",
@@ -104,16 +102,14 @@
         "thumb": "/assets/games/league-of-legends/thumb.webp"
       },
       "source": {
-        "artwork": "https://upload.wikimedia.org/wikipedia/en/c/ca/League_of_Legends_Screenshot_2018.png",
-        "artworkFile": "File:League of Legends Screenshot 2018.png",
-        "page": "https://en.wikipedia.org/wiki/League_of_Legends",
-        "license": "Fair use",
-        "logo": "https://upload.wikimedia.org/wikipedia/commons/d/d8/League_of_Legends_2019_vector.svg",
-        "logoFile": "File:League of Legends 2019 vector.svg",
-        "logoLicense": "Public domain"
+        "artwork": "https://4kwallpapers.com/games/league-of-legends-18177.html",
+        "artworkFile": "league-of-legends-3840x2160-18177.jpg",
+        "resolution": "3840x2160",
+        "provider": "4kwallpapers.com",
+        "license": "Promo/key art © respective publisher; hosted for internal tournament-platform use only — no redistribution"
       },
       "downloadedAt": "2026-12-16",
-      "note": "cover = logo sur fond arena (key art indisponible en haute résolution); banner/thumb dérivés du logo ou de captures fair-use"
+      "artworkTitle": "League of Legends Swarm Anima Squad"
     },
     {
       "slug": "rocket-league",
@@ -124,12 +120,14 @@
         "thumb": "/assets/games/rocket-league/thumb.webp"
       },
       "source": {
-        "artwork": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Rocket_League_coverart.jpg",
-        "artworkFile": "File:Rocket League coverart.jpg",
-        "page": "https://en.wikipedia.org/wiki/Rocket_League",
-        "license": "CC BY-SA 4.0"
+        "artwork": "https://4kwallpapers.com/games/rocket-league-16379.html",
+        "artworkFile": "rocket-league-3840x2160-16379.jpg",
+        "resolution": "3840x2160",
+        "provider": "4kwallpapers.com",
+        "license": "Promo/key art © respective publisher; hosted for internal tournament-platform use only — no redistribution"
       },
-      "downloadedAt": "2026-12-16"
+      "downloadedAt": "2026-12-16",
+      "artworkTitle": "Rocket League Ferrari 296 GTB"
     },
     {
       "slug": "efootball",
@@ -140,16 +138,25 @@
         "thumb": "/assets/games/efootball/thumb.webp"
       },
       "source": {
-        "artwork": "https://upload.wikimedia.org/wikipedia/en/8/8f/EFootball_2022_graphics_example.jpg",
-        "artworkFile": "File:EFootball 2022 graphics example.jpg",
-        "page": "https://en.wikipedia.org/wiki/eFootball",
-        "license": "Fair use",
-        "logo": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Alternative_EFootball_2026_black_logo.svg",
-        "logoFile": "File:Alternative EFootball 2026 black logo.svg",
-        "logoLicense": "Public domain"
+        "artwork": "https://4kwallpapers.com/games/efootball-2026-key-26591.html",
+        "artworkFile": "efootball-2026-key-3840x2160-26591.jpg",
+        "resolution": "3840x2160",
+        "provider": "4kwallpapers.com",
+        "license": "Promo/key art © respective publisher; hosted for internal tournament-platform use only — no redistribution"
       },
       "downloadedAt": "2026-12-16",
-      "note": "cover = logo sur fond arena (key art indisponible en haute résolution); banner/thumb dérivés du logo ou de captures fair-use"
+      "artworkTitle": "eFootball 2026 Key Art"
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "arena-bg",
+      "path": "/assets/bg/arena-bg.webp",
+      "source": "https://4kwallpapers.com/abstract/fluid-art-blue-28552.html",
+      "file": "fluid-art-blue-3840x2160-28552.jpg",
+      "resolution": "3840x2160",
+      "license": "Abstract artwork via 4kwallpapers.com — internal use",
+      "usage": "Backdrop global atténué (dégradé navy) sur toutes les pages ; désactivé sur les écrans denses via body.bg-solid"
     }
   ]
 }

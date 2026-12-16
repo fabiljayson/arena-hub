@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import type { LegalDocument } from '../types';
 import { ErrorBox, EmptyState, PageHeader } from '../components/ui';
-import { Skeleton } from '../components/primitives';
+import { Skeleton, useBodyClass } from '../components/primitives';
 
 const DOC_LABELS: Record<string, string> = {
   terms: 'Conditions Générales d\'Utilisation',
@@ -12,6 +12,7 @@ const DOC_LABELS: Record<string, string> = {
 };
 
 export default function Legal() {
+  useBodyClass('bg-solid');
   const { docType } = useParams<{ docType: string }>();
   const [docs, setDocs] = useState<LegalDocument[]>([]);
   const [locale, setLocale] = useState<'fr' | 'en'>('fr');
