@@ -22,6 +22,14 @@ import TournamentManage from './pages/dashboard/TournamentManage';
 import AdminDashboard from './pages/dashboard/AdminDashboard';
 import NotFound from './pages/NotFound';
 
+// Pool de fonds d'ambiance : un visuel est tiré au sort à chaque chargement.
+const PAGE_BACKGROUNDS = [
+  '/assets/bg/arena-bg.webp',
+  '/assets/bg/gta-6-rooftop.webp',
+  '/assets/bg/nba-2k27-vice-city.webp',
+  '/assets/bg/playstation-blue.webp',
+];
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }, [pathname]);
@@ -70,6 +78,10 @@ function GuestOnly({ children }: { children: JSX.Element }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    const pick = PAGE_BACKGROUNDS[Math.floor(Math.random() * PAGE_BACKGROUNDS.length)];
+    document.body.style.setProperty('--arena-bg', `url('${pick}')`);
+  }, []);
   return (
     <AuthProvider>
       <ToastProvider>

@@ -154,9 +154,29 @@
       "path": "/assets/bg/arena-bg.webp",
       "source": "https://4kwallpapers.com/abstract/fluid-art-blue-28552.html",
       "file": "fluid-art-blue-3840x2160-28552.jpg",
-      "resolution": "3840x2160",
-      "license": "Abstract artwork via 4kwallpapers.com — internal use",
-      "usage": "Backdrop global atténué (dégradé navy) sur toutes les pages ; désactivé sur les écrans denses via body.bg-solid"
+      "license": "Abstract artwork via 4kwallpapers.com — internal use"
+    },
+    {
+      "id": "gta-6-rooftop",
+      "path": "/assets/bg/gta-6-rooftop.webp",
+      "source": "https://4kwallpapers.com/games/gta-6-rooftop-27829.html",
+      "file": "gta-6-rooftop-2560x1080-27829.jpg",
+      "license": "Promo art via 4kwallpapers.com — internal use"
+    },
+    {
+      "id": "nba-2k27-vice-city",
+      "path": "/assets/bg/nba-2k27-vice-city.webp",
+      "source": "https://4kwallpapers.com/games/nba-2k27-vice-city-28087.html",
+      "file": "nba-2k27-vice-city-3840x2160-28087.jpg",
+      "license": "Promo art via 4kwallpapers.com — internal use"
+    },
+    {
+      "id": "playstation-blue",
+      "path": "/assets/bg/playstation-blue.webp",
+      "source": "https://4kwallpapers.com/",
+      "file": "playstation-blue-5120x2880-24671.jpg",
+      "license": "Wallpaper via 4kwallpapers.com — internal use"
     }
-  ]
+  ],
+  "backgroundNote": "Un fond est choisi aléatoirement parmi ces visuels à chaque chargement (voir PAGE_BACKGROUNDS dans src/App.tsx). Voile navy uniforme par-dessus ; body.bg-solid désactive le fond sur les écrans denses."
 }

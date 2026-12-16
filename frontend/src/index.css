@@ -22,7 +22,7 @@
     background-color: #070B14;
     background-image:
       linear-gradient(rgba(7, 11, 20, 0.78), rgba(7, 11, 20, 0.78)),
-      url('/assets/bg/arena-bg.webp');
+      var(--arena-bg, url('/assets/bg/arena-bg.webp'));
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
