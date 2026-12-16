@@ -107,15 +107,14 @@ export async function getTournamentDetail(idOrSlug: string, userId?: number) {
            FROM registrations r LEFT JOIN player_passes pp ON pp.registration_id = r.id
            WHERE r.tournament_id = ? AND r.user_id = ?`, [tid, userId])
       : Promise.resolve(null),
-    t.status === 'completed'
-      ? query(
-          `SELECT rs.placement, rs.points, rs.prize_label AS prizeLabel, tm.name AS teamName, tm.tag AS teamTag,
-                  u.display_name AS userName
-           FROM results rs
-           LEFT JOIN teams tm ON tm.id = rs.team_id
-           LEFT JOIN users u ON u.id = rs.user_id
-           WHERE rs.tournament_id = ? ORDER BY rs.placement`, [tid])
-      : Promise.resolve([]),
+    query(
+      `SELECT rs.placement, rs.points, rs.prize_label AS prizeLabel,
+              rs.entity_type AS entityType, rs.entity_id AS entityId,
+              tm.name AS teamName, tm.tag AS teamTag, u.display_name AS userName
+       FROM results rs
+       LEFT JOIN teams tm ON tm.id = rs.team_id
+       LEFT JOIN users u ON u.id = rs.user_id
+       WHERE rs.tournament_id = ? ORDER BY rs.placement`, [tid]),
   ]);
 
   const { password_hash, ...safe } = t as Record<string, unknown> & { password_hash?: string };

@@ -254,9 +254,11 @@ const shadowTeam = await mkTeam('Shadow Five', 'SHDW', shadowCap, valkGame);
 
 const winterT = tIds['winter-tactical-cup'];
 await q('DELETE FROM results WHERE tournament_id=?', [winterT]);
-await q(`INSERT INTO results (tournament_id, team_id, placement, points, prize_label, published_at) VALUES
-  (?,?,1,9,'250 000 FCFA',NOW()), (?,?,2,7,'100 000 FCFA',NOW()), (?,?,3,5,'50 000 FCFA',NOW())`,
-  [winterT, novaTeam, winterT, valkTeam, winterT, shadowTeam]);
+await q(`INSERT INTO results (tournament_id, entity_type, entity_id, team_id, placement, points, prize_label, published_at) VALUES
+  (?,'team',?, ?,1,9,'250 000 FCFA',NOW()),
+  (?,'team',?, ?,2,7,'100 000 FCFA',NOW()),
+  (?,'team',?, ?,3,5,'50 000 FCFA',NOW())`,
+  [winterT, novaTeam, novaTeam, winterT, valkTeam, valkTeam, winterT, shadowTeam, shadowTeam]);
 
 // Quelques inscriptions de démo sur le tournoi EA FC
 const eafcT = tIds['champions-cup-ea-fc-26'];
