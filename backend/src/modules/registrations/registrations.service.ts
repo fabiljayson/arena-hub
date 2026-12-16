@@ -233,7 +233,7 @@ export async function listForOrganizer(tournamentId: number) {
     `SELECT r.id, r.status, r.kind, r.player_tag AS playerTag, r.contact, r.registered_at AS registeredAt,
             r.cancelled_at AS cancelledAt,
             u.id AS userId, u.username, u.display_name AS displayName, u.email,
-            tm.name AS teamName, tm.tag AS teamTag,
+            r.team_id AS teamId, tm.name AS teamName, tm.tag AS teamTag,
             pp.code AS passCode,
             (SELECT COUNT(*) FROM check_ins ci WHERE ci.registration_id = r.id) AS checkInCount
      FROM registrations r

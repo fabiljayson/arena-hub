@@ -1,0 +1,358 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api, ApiRequestError } from '../../lib/api';
+import type {
+  AdminTournament, AdminUser, Analytics, AuditLog, OrgApplication, Paginated, Report,
+} from '../../types';
+import { PageHeader, Spinner, ErrorBox, EmptyState, inputCls } from '../../components/ui';
+import { StatusBadge } from '../../components/chrome';
+
+function msg(e: unknown) {
+  return e instanceof ApiRequestError ? e.apiError.message : 'Une erreur est survenue';
+}
+
+// ── Vue d'ensemble ──────────────────────────────────────────────────
+function OverviewTab() {
+  const [data, setData] = useState<Analytics | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => { api<Analytics>('/admin/analytics').then(setData).catch(setError); }, []);
+  if (error) return <ErrorBox error={error} />;
+  if (!data) return <Spinner />;
+  const cards = [
+    { label: 'Utilisateurs', value: data.users.total, sub: `${data.users.active} actifs · ${data.users.organizers} organisateurs` },
+    { label: 'Inscriptions', value: data.registrations, sub: `${data.playerPasses} Player Pass` },
+    { label: 'Signalements ouverts', value: data.openReports, sub: 'à traiter' },
+  ];
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        {cards.map((c) => (
+          <div key={c.label} className="rounded-xl border border-white/10 bg-arena-card/60 p-5">
+            <p className="text-xs uppercase tracking-wide text-slate-500">{c.label}</p>
+            <p className="mt-1 font-display text-3xl font-extrabold text-white">{c.value}</p>
+            <p className="mt-1 text-xs text-slate-400">{c.sub}</p>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-xl border border-white/10 bg-arena-card/60 p-5">
+        <p className="text-sm font-semibold text-white mb-3">Tournois par statut</p>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(data.tournamentsByStatus).map(([s, n]) => (
+            <span key={s} className="text-xs px-3 py-1.5 rounded-full border border-white/15 bg-white/5 text-slate-300">
+              <StatusBadge status={s} /> <span className="ml-1 font-bold">{n}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Utilisateurs ────────────────────────────────────────────────────
+function UsersTab() {
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<Paginated<AdminUser> | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+
+  const load = useCallback(() => {
+    const params = new URLSearchParams({ page: String(page), limit: '20' });
+    if (q) params.set('q', q);
+    if (status) params.set('status', status);
+    api<Paginated<AdminUser>>(`/admin/users?${params}`).then(setData).catch(setError);
+  }, [q, status, page]);
+  useEffect(() => {
+    const h = setTimeout(load, 300);
+    return () => clearTimeout(h);
+  }, [load]);
+
+  async function setUserStatus(id: number, s: string) {
+    setBusy(id);
+    try { await api(`/admin/users/${id}/status`, { method: 'PATCH', body: { status: s } }); load(); }
+    catch (e) { alert(msg(e)); } finally { setBusy(null); }
+  }
+
+  if (error) return <ErrorBox error={error} onRetry={load} />;
+  if (!data) return <Spinner />;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-3">
+        <input className={`${inputCls} max-w-xs`} placeholder="Rechercher (email, pseudo, nom)…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+        <select className={inputCls} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+          <option value="">Tous les statuts</option>
+          {['pending', 'active', 'suspended', 'banned'].map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </div>
+      <div className="rounded-xl border border-white/10 overflow-x-auto">
+        <table className="w-full text-sm min-w-[720px]">
+          <thead className="bg-white/5 text-slate-400 text-xs uppercase">
+            <tr><th className="text-left px-4 py-2.5">Utilisateur</th><th className="text-left px-4 py-2.5">Rôles</th><th className="text-left px-4 py-2.5">Statut</th><th className="text-left px-4 py-2.5">Dernière connexion</th><th className="text-left px-4 py-2.5">Actions</th></tr>
+          </thead>
+          <tbody>
+            {data.items.map((u) => (
+              <tr key={u.id} className="border-t border-white/5">
+                <td className="px-4 py-2.5">
+                  <p className="text-slate-200 font-medium">{u.displayName} <span className="text-slate-500">@{u.username}</span></p>
+                  <p className="text-xs text-slate-500">{u.email}</p>
+                </td>
+                <td className="px-4 py-2.5 text-xs text-indigo-300">{u.roles ?? '—'}</td>
+                <td className="px-4 py-2.5"><StatusBadge status={u.status} /></td>
+                <td className="px-4 py-2.5 text-xs text-slate-500">{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString('fr-FR') : '—'}</td>
+                <td className="px-4 py-2.5">
+                  {u.status === 'active' ? (
+                    <button onClick={() => setUserStatus(u.id, 'suspended')} disabled={busy === u.id}
+                      className="text-xs font-semibold text-amber-300 hover:text-amber-200 border border-amber-500/40 px-2 py-1 rounded disabled:opacity-50">Suspendre</button>
+                  ) : u.status !== 'banned' ? (
+                    <button onClick={() => setUserStatus(u.id, 'active')} disabled={busy === u.id}
+                      className="text-xs font-semibold text-emerald-300 hover:text-emerald-200 border border-emerald-500/40 px-2 py-1 rounded disabled:opacity-50">Réactiver</button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {data.total > data.limit && (
+        <div className="flex items-center justify-center gap-3 text-sm">
+          <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="px-3 py-1.5 border border-white/15 rounded-lg disabled:opacity-40">←</button>
+          <span className="text-slate-400">{page} / {Math.ceil(data.total / data.limit)}</span>
+          <button disabled={page >= Math.ceil(data.total / data.limit)} onClick={() => setPage(page + 1)} className="px-3 py-1.5 border border-white/15 rounded-lg disabled:opacity-40">→</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Candidatures organisateur ───────────────────────────────────────
+function ApplicationsTab() {
+  const [items, setItems] = useState<OrgApplication[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [notes, setNotes] = useState<Record<number, string>>({});
+
+  const load = useCallback(() => {
+    api<OrgApplication[]>('/admin/organizer-applications').then(setItems).catch(setError);
+  }, []);
+  useEffect(load, [load]);
+
+  async function review(id: number, action: 'approve' | 'reject') {
+    setBusy(id);
+    try { await api(`/admin/organizer-applications/${id}/review`, { method: 'POST', body: { action, note: notes[id] || undefined } }); load(); }
+    catch (e) { alert(msg(e)); } finally { setBusy(null); }
+  }
+
+  if (error) return <ErrorBox error={error} onRetry={load} />;
+  if (!items) return <Spinner />;
+  if (!items.length) return <EmptyState title="Aucune candidature" />;
+  return (
+    <div className="space-y-3">
+      {items.map((a) => (
+        <div key={a.id} className="rounded-xl border border-white/10 bg-arena-card/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-semibold text-white">{a.orgName}</p>
+              <p className="text-xs text-slate-500">{a.displayName} (@{a.username}) · {a.email} · {new Date(a.createdAt).toLocaleDateString('fr-FR')}</p>
+            </div>
+            <StatusBadge status={a.status} />
+          </div>
+          {a.description && <p className="mt-2 text-sm text-slate-400">{a.description}</p>}
+          {a.status === 'pending' && (
+            <div className="mt-3 flex flex-wrap gap-2 items-center">
+              <input className={`${inputCls} max-w-xs`} placeholder="Note (optionnel)" value={notes[a.id] ?? ''} onChange={(e) => setNotes({ ...notes, [a.id]: e.target.value })} />
+              <button onClick={() => review(a.id, 'approve')} disabled={busy === a.id}
+                className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg disabled:opacity-50">Approuver</button>
+              <button onClick={() => review(a.id, 'reject')} disabled={busy === a.id}
+                className="text-xs font-semibold border border-rose-500/40 text-rose-300 px-3 py-1.5 rounded-lg disabled:opacity-50">Rejeter</button>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Tournois : modération ───────────────────────────────────────────
+function TournamentsTab() {
+  const [items, setItems] = useState<AdminTournament[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+
+  const load = useCallback(() => {
+    api<AdminTournament[]>('/admin/tournaments').then(setItems).catch(setError);
+  }, []);
+  useEffect(load, [load]);
+
+  async function moderate(id: number, action: 'approve' | 'reject' | 'reset') {
+    const note = action === 'reject' ? prompt('Motif du rejet (optionnel)') ?? undefined : undefined;
+    setBusy(id);
+    try { await api(`/admin/tournaments/${id}/moderation`, { method: 'POST', body: { action, note } }); load(); }
+    catch (e) { alert(msg(e)); } finally { setBusy(null); }
+  }
+
+  if (error) return <ErrorBox error={error} onRetry={load} />;
+  if (!items) return <Spinner />;
+  return (
+    <div className="rounded-xl border border-white/10 overflow-x-auto">
+      <table className="w-full text-sm min-w-[680px]">
+        <thead className="bg-white/5 text-slate-400 text-xs uppercase">
+          <tr><th className="text-left px-4 py-2.5">Tournoi</th><th className="text-left px-4 py-2.5">Organisateur</th><th className="text-left px-4 py-2.5">Statut</th><th className="text-left px-4 py-2.5">Modération</th><th className="text-left px-4 py-2.5">Actions</th></tr>
+        </thead>
+        <tbody>
+          {items.map((t) => (
+            <tr key={t.id} className="border-t border-white/5">
+              <td className="px-4 py-2.5">
+                <p className="text-slate-200 font-medium">{t.title}</p>
+                <p className="text-xs text-slate-500">{t.gameName}</p>
+              </td>
+              <td className="px-4 py-2.5 text-slate-300">{t.organizerName}</td>
+              <td className="px-4 py-2.5"><StatusBadge status={t.status} /></td>
+              <td className="px-4 py-2.5">
+                <span className={`text-xs font-semibold ${t.moderationStatus === 'approved' ? 'text-emerald-300' : t.moderationStatus === 'rejected' ? 'text-rose-300' : 'text-slate-400'}`}>
+                  {t.moderationStatus}
+                </span>
+              </td>
+              <td className="px-4 py-2.5">
+                <div className="flex gap-1.5">
+                  {t.moderationStatus !== 'approved' && (
+                    <button onClick={() => moderate(t.id, 'approve')} disabled={busy === t.id} className="text-xs text-emerald-300 border border-emerald-500/40 px-2 py-1 rounded disabled:opacity-50">Approuver</button>
+                  )}
+                  {t.moderationStatus !== 'rejected' && (
+                    <button onClick={() => moderate(t.id, 'reject')} disabled={busy === t.id} className="text-xs text-rose-300 border border-rose-500/40 px-2 py-1 rounded disabled:opacity-50">Rejeter</button>
+                  )}
+                  {t.moderationStatus !== 'none' && (
+                    <button onClick={() => moderate(t.id, 'reset')} disabled={busy === t.id} className="text-xs text-slate-400 border border-white/15 px-2 py-1 rounded disabled:opacity-50">Reset</button>
+                  )}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ── Signalements ────────────────────────────────────────────────────
+function ReportsTab() {
+  const [status, setStatus] = useState('open');
+  const [items, setItems] = useState<Report[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+
+  const load = useCallback(() => {
+    api<Report[]>(`/admin/reports?status=${status}`).then(setItems).catch(setError);
+  }, [status]);
+  useEffect(load, [load]);
+
+  async function resolve(id: number, s: string) {
+    const resolution = s === 'resolved' ? prompt('Résolution') ?? '' : undefined;
+    setBusy(id);
+    try { await api(`/admin/reports/${id}`, { method: 'PATCH', body: { status: s, resolution } }); load(); }
+    catch (e) { alert(msg(e)); } finally { setBusy(null); }
+  }
+
+  if (error) return <ErrorBox error={error} onRetry={load} />;
+  if (!items) return <Spinner />;
+  return (
+    <div className="space-y-4">
+      <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value)}>
+        {['open', 'reviewing', 'resolved', 'dismissed'].map((s) => <option key={s} value={s}>{s}</option>)}
+      </select>
+      {!items.length ? <EmptyState title="Aucun signalement" /> : items.map((r) => (
+        <div key={r.id} className="rounded-xl border border-white/10 bg-arena-card/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold text-white text-sm capitalize">{r.reason} — {r.targetType} #{r.targetId}</p>
+            <StatusBadge status={r.status} />
+          </div>
+          {r.details && <p className="mt-2 text-sm text-slate-400">{r.details}</p>}
+          <p className="mt-1 text-xs text-slate-500">par {r.reporterName ?? 'inconnu'} · {new Date(r.createdAt).toLocaleString('fr-FR')}</p>
+          {r.status === 'open' && (
+            <div className="mt-3 flex gap-2">
+              <button onClick={() => resolve(r.id, 'reviewing')} disabled={busy === r.id}
+                className="text-xs font-semibold border border-sky-500/40 text-sky-300 px-3 py-1.5 rounded-lg disabled:opacity-50">En cours</button>
+              <button onClick={() => resolve(r.id, 'resolved')} disabled={busy === r.id}
+                className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg disabled:opacity-50">Résoudre</button>
+              <button onClick={() => resolve(r.id, 'dismissed')} disabled={busy === r.id}
+                className="text-xs font-semibold border border-white/15 px-3 py-1.5 rounded-lg disabled:opacity-50">Rejeter</button>
+            </div>
+          )}
+          {r.resolution && <p className="mt-2 text-xs text-slate-500">Résolution : {r.resolution}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Journal d'audit ─────────────────────────────────────────────────
+function AuditTab() {
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState<AuditLog[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const load = useCallback(() => {
+    api<AuditLog[]>(`/admin/audit-logs?page=${page}&limit=50`).then(setItems).catch(setError);
+  }, [page]);
+  useEffect(load, [load]);
+  if (error) return <ErrorBox error={error} onRetry={load} />;
+  if (!items) return <Spinner />;
+  return (
+    <div className="space-y-3">
+      <div className="rounded-xl border border-white/10 overflow-x-auto">
+        <table className="w-full text-sm min-w-[640px]">
+          <thead className="bg-white/5 text-slate-400 text-xs uppercase">
+            <tr><th className="text-left px-4 py-2.5">Date</th><th className="text-left px-4 py-2.5">Acteur</th><th className="text-left px-4 py-2.5">Action</th><th className="text-left px-4 py-2.5">Cible</th><th className="text-left px-4 py-2.5">IP</th></tr>
+          </thead>
+          <tbody>
+            {items.map((a) => (
+              <tr key={a.id} className="border-t border-white/5">
+                <td className="px-4 py-2 text-xs text-slate-500 whitespace-nowrap">{new Date(a.createdAt).toLocaleString('fr-FR')}</td>
+                <td className="px-4 py-2 text-slate-300">{a.actorName ?? '—'}</td>
+                <td className="px-4 py-2 font-mono text-xs text-indigo-300">{a.action}</td>
+                <td className="px-4 py-2 text-xs text-slate-400">{a.entityType ?? ''}{a.entityId ? ` #${a.entityId}` : ''}</td>
+                <td className="px-4 py-2 text-xs text-slate-600">{a.ip ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex justify-center gap-3 text-sm">
+        <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="px-3 py-1.5 border border-white/15 rounded-lg disabled:opacity-40">←</button>
+        <span className="text-slate-400 py-1.5">Page {page}</span>
+        <button disabled={items.length < 50} onClick={() => setPage(page + 1)} className="px-3 py-1.5 border border-white/15 rounded-lg disabled:opacity-40">→</button>
+      </div>
+    </div>
+  );
+}
+
+// ── Page ────────────────────────────────────────────────────────────
+const TABS = [
+  { id: 'overview', label: 'Vue d\'ensemble' },
+  { id: 'users', label: 'Utilisateurs' },
+  { id: 'applications', label: 'Candidatures' },
+  { id: 'tournaments', label: 'Tournois' },
+  { id: 'reports', label: 'Signalements' },
+  { id: 'audit', label: 'Journal d\'audit' },
+] as const;
+
+export default function AdminDashboard() {
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('overview');
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <PageHeader title="Administration" subtitle="Modération, utilisateurs et analytics plateforme." />
+      <div className="flex gap-1 border-b border-white/10 overflow-x-auto mb-6">
+        {TABS.map((t) => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${tab === t.id ? 'border-gold-500 text-white' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'overview' && <OverviewTab />}
+      {tab === 'users' && <UsersTab />}
+      {tab === 'applications' && <ApplicationsTab />}
+      {tab === 'tournaments' && <TournamentsTab />}
+      {tab === 'reports' && <ReportsTab />}
+      {tab === 'audit' && <AuditTab />}
+    </div>
+  );
+}

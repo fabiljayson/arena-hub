@@ -11,7 +11,10 @@ import ForgotPassword from './pages/ForgotPassword';
 import Legal from './pages/Legal';
 import Faq from './pages/Faq';
 import Contact from './pages/Contact';
-import Dashboard from './pages/Dashboard';
+import PlayerDashboard from './pages/dashboard/PlayerDashboard';
+import OrganizerDashboard from './pages/dashboard/OrganizerDashboard';
+import TournamentManage from './pages/dashboard/TournamentManage';
+import AdminDashboard from './pages/dashboard/AdminDashboard';
 import NotFound from './pages/NotFound';
 
 function Layout() {
@@ -31,6 +34,14 @@ function RequireAuth({ children }: { children: JSX.Element }) {
   const location = useLocation();
   if (loading) return <div className="py-24"><Spinner label="Chargement…" /></div>;
   if (!user) return <Navigate to="/connexion" state={{ from: location }} replace />;
+  return children;
+}
+
+function RequireRole({ roles, children }: { roles: string[]; children: JSX.Element }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="py-24"><Spinner /></div>;
+  if (!user) return <Navigate to="/connexion" replace />;
+  if (!roles.some((r) => user.roles.includes(r))) return <Navigate to="/tableau-de-bord" replace />;
   return children;
 }
 
@@ -55,7 +66,10 @@ export default function App() {
           <Route path="/connexion" element={<GuestOnly><Login /></GuestOnly>} />
           <Route path="/inscription" element={<GuestOnly><Register /></GuestOnly>} />
           <Route path="/mot-de-passe-oublie" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
-          <Route path="/tableau-de-bord" element={<RequireAuth><Dashboard /></RequireAuth>} />
+          <Route path="/tableau-de-bord" element={<RequireAuth><PlayerDashboard /></RequireAuth>} />
+          <Route path="/organisateur" element={<RequireRole roles={['organizer', 'admin']}><OrganizerDashboard /></RequireRole>} />
+          <Route path="/organisateur/tournois/:id" element={<RequireRole roles={['organizer', 'admin']}><TournamentManage /></RequireRole>} />
+          <Route path="/admin" element={<RequireRole roles={['admin']}><AdminDashboard /></RequireRole>} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

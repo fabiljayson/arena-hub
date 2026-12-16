@@ -191,6 +191,43 @@ export async function respondInvitation(rawToken: string, userId: number, accept
   return { accepted: true, teamId: inv.team_id };
 }
 
+// Réponse à une invitation depuis la liste "mes invitations" (par id, sans token email)
+export async function respondInvitationById(invitationId: number, userId: number, accept: boolean, req: Request) {
+  const inv = await queryOne<{
+    id: number; team_id: number; status: string; expires_at: Date; invitee_id: number | null; invitee_email: string | null;
+  }>(
+    `SELECT id, team_id, status, expires_at, invitee_id, invitee_email
+     FROM team_invitations WHERE id = ?`, [invitationId]);
+  if (!inv) throw notFound('Invitation introuvable');
+  const user = await queryOne<{ id: number; email: string }>('SELECT id, email FROM users WHERE id = ?', [userId]);
+  if (!user) throw notFound('Utilisateur introuvable');
+  const isInvitee = (inv.invitee_id && inv.invitee_id === user.id)
+    || (!inv.invitee_id && inv.invitee_email && inv.invitee_email === user.email.toLowerCase());
+  if (!isInvitee) throw forbidden('Invitation destinée à un autre compte');
+  if (inv.status !== 'pending') throw unprocessable(`Invitation déjà ${inv.status}`);
+  if (new Date(inv.expires_at) < new Date()) {
+    await query(`UPDATE team_invitations SET status='expired' WHERE id = ?`, [inv.id]);
+    throw unprocessable('Invitation expirée');
+  }
+  if (!accept) {
+    await query(`UPDATE team_invitations SET status='declined', resolved_at=NOW() WHERE id = ?`, [inv.id]);
+    return { accepted: false };
+  }
+  await transaction(async (conn) => {
+    const existing = await txQueryOne<{ id: number; status: string }>(conn,
+      'SELECT id, status FROM team_members WHERE team_id = ? AND user_id = ?', [inv.team_id, user.id]);
+    if (existing?.status === 'active') throw conflict('Déjà membre de l\'équipe');
+    if (existing) {
+      await conn.query(`UPDATE team_members SET status='active', role='member', joined_at=NOW() WHERE id = ?`, [existing.id]);
+    } else {
+      await conn.query(`INSERT INTO team_members (team_id, user_id, role) VALUES (?,?,'member')`, [inv.team_id, user.id]);
+    }
+    await conn.query(`UPDATE team_invitations SET status='accepted', resolved_at=NOW() WHERE id = ?`, [inv.id]);
+  });
+  await auditLog(req, user.id, 'team.invite.accept', 'team', inv.team_id);
+  return { accepted: true, teamId: inv.team_id };
+}
+
 export async function listInvitations(userId: number) {
   return query(
     `SELECT ti.id, ti.status, ti.expires_at AS expiresAt, ti.created_at AS createdAt,

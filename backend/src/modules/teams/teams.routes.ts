@@ -41,6 +41,16 @@ teamsRouter.post('/invitations/:token/respond', authenticate, async (req, res, n
   } catch (e) { next(e); }
 });
 
+// Réponse en-app sans token email (invitation visible dans "mes invitations")
+teamsRouter.post('/invitations/by-id/:id/respond', authenticate, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) throw notFound('Invitation introuvable');
+    const { accept } = req.body as { accept?: boolean };
+    res.json({ data: await svc.respondInvitationById(id, req.user!.id, accept === true, req) });
+  } catch (e) { next(e); }
+});
+
 teamsRouter.get('/:id', optionalAuth, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
