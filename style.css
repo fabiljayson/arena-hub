@@ -1,0 +1,33 @@
+body {
+  background-color: #070B14;
+  color: #F8FAFC;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  overflow-x: hidden;
+}
+h1, h2, h3, h4, .font-display {
+  font-family: 'Outfit', sans-serif;
+}
+/* Effet de verre subtil */
+.glass {
+  background: rgba(15, 22, 36, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+/* Scrollbar élégante */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #070B14; }
+::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+/* Thèmes visuels des cartes */
+.theme-cyber { background: linear-gradient(135deg, #312E81 0%, #4F46E5 50%, #06B6D4 100%); }
+.theme-emerald { background: linear-gradient(135deg, #064E3B 0%, #059669 50%, #34D399 100%); }
+.theme-gold { background: linear-gradient(135deg, #78350F 0%, #D97706 50%, #FBBF24 100%); }
+.theme-crimson { background: linear-gradient(135deg, #7F1D1D 0%, #E11D48 50%, #FB7185 100%); }
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+.animate-float { animation: floatSlow 5s ease-in-out infinite; }

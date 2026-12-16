@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARENA HUB — Vitrine Officielle des Jeux Concours</title>
+  
+  <!-- Polices Google Fonts ergonomiques & modernes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Icônes Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Outfit"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            arena: {
+              bg: '#070B14',
+              card: '#0F1624',
+              elevated: '#162033',
+              border: 'rgba(255, 255, 255, 0.08)',
+              accent: '#6366F1', // Indigo électrique
+              neon: '#10B981',   // Émeraude Live
+              gold: '#F59E0B',   // Or Récompense
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Lumières d'ambiance en arrière-plan -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div class="absolute -top-40 -left-40 w-[500px] h-[500px] bg-indigo-600/20 rounded-full blur-[120px]"></div>
+    <div class="absolute top-1/3 -right-40 w-[450px] h-[450px] bg-emerald-500/10 rounded-full blur-[120px]"></div>
+  </div>
+
+  <!-- NAVBAR STICKY -->
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Logo -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition">
+          <i data-lucide="trophy" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <span class="font-display font-extrabold text-xl tracking-tight text-white">ARENA<span class="text-indigo-400">HUB</span></span>
+          <span class="hidden sm:block text-[11px] text-slate-400 -mt-1">Plateforme Officielle de Concours</span>
+        </div>
+      </a>
+
+      <!-- Navigation centrale -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <a href="#spotlight" class="hover:text-white transition">À la une</a>
+        <a href="#concours" class="hover:text-white transition">Tous les concours</a>
+        <a href="#comment-ca-marche" class="hover:text-white transition">Fonctionnement</a>
+      </nav>
+
+      <!-- Actions Droite -->
+      <div class="flex items-center gap-2.5">
+        <button onclick="openMyTicketsModal()" class="relative flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium text-slate-200 transition">
+          <i data-lucide="ticket" class="w-4 h-4 text-emerald-400"></i>
+          <span class="hidden sm:inline">Mes Pass</span>
+          <span id="ticketCountBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500 text-slate-950 rounded-full">0</span>
+        </button>
+
+        <button onclick="openAdminStudio()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Studio Organisateur</span>
+          <span class="sm:hidden">Admin</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10">
+
+    <!-- HERO SPOTLIGHT (Concours à la une dynamique) -->
+    <section id="spotlight" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
+      <div id="heroContainer">
+        <!-- Injecté dynamiquement par JS -->
+      </div>
+    </section>
+
+    <!-- EXPLORATEUR DE CONCOURS (Filtres + Grille) -->
+    <section id="concours" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold mb-3">
+            <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> CATALOGUE DES ARÈNES
+          </div>
+          <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">Explorez les concours</h2>
+          <p class="text-slate-400 mt-1 text-sm sm:text-base">Cliquez sur n'importe quel concours pour consulter l'ensemble de ses paramètres, lots et règlements.</p>
+        </div>
+
+        <!-- Barre de recherche & Filtres rapides -->
+        <div class="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+          <div class="relative flex-1 sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Rechercher un jeu, concours..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-arena-card border border-white/10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition">
+          </div>
+
+          <select id="platformFilter" onchange="applyFilters()"
+            class="px-4 py-2.5 rounded-xl bg-arena-card border border-white/10 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 cursor-pointer">
+            <option value="all">Toutes plateformes</option>
+            <option value="PC">PC</option>
+            <option value="Console">Console (PS5/Xbox)</option>
+            <option value="Mobile">Mobile</option>
+            <option value="Crossplay">Crossplay</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Onglets de Statut (Ergonomie tactile) -->
+      <div class="flex flex-wrap items-center gap-2 mb-8">
+        <button onclick="setStatusFilter('all')" data-status-btn="all" class="status-pill px-4 py-2 rounded-xl text-sm font-semibold transition bg-white text-slate-950">
+          Tous <span class="opacity-70 ml-1" id="count-all">0</span>
+        </button>
+        <button onclick="setStatusFilter('active')" data-status-btn="active" class="status-pill px-4 py-2 rounded-xl text-sm font-semibold transition bg-arena-card text-slate-300 border border-white/10 hover:bg-white/10">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> En cours <span class="opacity-70 ml-1" id="count-active">0</span>
+        </button>
+        <button onclick="setStatusFilter('upcoming')" data-status-btn="upcoming" class="status-pill px-4 py-2 rounded-xl text-sm font-semibold transition bg-arena-card text-slate-300 border border-white/10 hover:bg-white/10">
+          <span class="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1.5"></span> À venir <span class="opacity-70 ml-1" id="count-upcoming">0</span>
+        </button>
+        <button onclick="setStatusFilter('finished')" data-status-btn="finished" class="status-pill px-4 py-2 rounded-xl text-sm font-semibold transition bg-arena-card text-slate-300 border border-white/10 hover:bg-white/10">
+          Terminés <span class="opacity-70 ml-1" id="count-finished">0</span>
+        </button>
+      </div>
+
+      <!-- Grille des concours -->
+      <div id="contestsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Cartes injectées par JS -->
+      </div>
+    </section>
+
+    <!-- SECTION COMMENT ÇA MARCHE (Confiance & Clarté) -->
+    <section id="comment-ca-marche" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/10">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <h2 class="font-display text-3xl font-bold text-white">Transparence totale en 3 étapes</h2>
+        <p class="text-slate-400 mt-2 text-sm sm:text-base">Une expérience fluide pensée pour les joueurs exigeants : aucun paramètre caché, des règles claires et une validation instantanée.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="p-6 rounded-2xl bg-arena-card border border-white/10 hover:border-indigo-500/40 transition">
+          <div class="w-12 h-12 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-4 font-display font-bold text-xl">1</div>
+          <h3 class="font-display text-xl font-bold text-white mb-2">Inspectez les paramètres</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Consultez d'un coup d'œil la dotation exacte, le format (Solo, Duo, Squad), les plateformes éligibles, le système anti-triche et le calendrier complet.</p>
+        </div>
+        <div class="p-6 rounded-2xl bg-arena-card border border-white/10 hover:border-emerald-500/40 transition">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-4 font-display font-bold text-xl">2</div>
+          <h3 class="font-display text-xl font-bold text-white mb-2">Obtenez votre Pass Joueur</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Remplissez votre pseudo en jeu et votre contact en moins de 20 secondes. Votre ticket unique est généré immédiatement et sauvegardé dans votre espace.</p>
+        </div>
+        <div class="p-6 rounded-2xl bg-arena-card border border-white/10 hover:border-amber-500/40 transition">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center mb-4 font-display font-bold text-xl">3</div>
+          <h3 class="font-display text-xl font-bold text-white mb-2">Jouez & Remportez les lots</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Présentez-vous à l'heure du check-in indiqué dans la timeline du concours, affrontez vos adversaires sous arbitrage officiel et recevez vos récompenses.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/10 bg-arena-card/50 py-10 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-400">
+      <div class="flex items-center gap-2">
+        <i data-lucide="trophy" class="w-4 h-4 text-indigo-400"></i>
+        <span class="font-display font-bold text-white">ARENA HUB</span>
+        <span>• Vitrine Officielle de Concours Gaming</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="openAdminStudio()" class="hover:text-white transition underline underline-offset-4">Accès Organisateur</button>
+        <span>© <span id="yearNow"></span> Tous droits réservés</span>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1 : FICHE COMPLÈTE DU CONCOURS (Tous les paramètres)-->
+  <!-- ========================================================= -->
+  <div id="contestModal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm">
+    <div class="bg-arena-card border border-white/15 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      
+      <!-- Header Modal avec Bannière -->
+      <div id="modalBanner" class="relative p-6 sm:p-8 theme-cyber shrink-0">
+        <div class="absolute inset-0 bg-gradient-to-t from-arena-card via-arena-card/40 to-transparent"></div>
+        
+        <button onclick="closeContestModal()" class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 text-white flex items-center justify-center transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <button onclick="shareCurrentContest()" class="absolute top-4 right-16 z-20 px-3 h-10 rounded-full bg-black/40 hover:bg-black/70 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="share-2" class="w-4 h-4"></i> <span class="hidden sm:inline">Partager</span>
+        </button>
+
+        <div class="relative z-10 mt-4">
+          <div class="flex flex-wrap items-center gap-2 mb-3" id="modalBadges"></div>
+          <h2 id="modalTitle" class="font-display text-2xl sm:text-4xl font-extrabold text-white leading-tight"></h2>
+          <p id="modalSubtitle" class="text-slate-200 text-sm sm:text-base mt-1.5 max-w-2xl"></p>
+        </div>
+      </div>
+
+      <!-- Barre d'onglets ergonomique -->
+      <div class="flex items-center gap-1 px-4 sm:px-8 border-b border-white/10 bg-arena-elevated/40 overflow-x-auto shrink-0">
+        <button onclick="switchModalTab('overview')" data-tab="overview" class="modal-tab px-4 py-3.5 text-sm font-semibold border-b-2 border-indigo-500 text-white whitespace-nowrap flex items-center gap-2">
+          <i data-lucide="award" class="w-4 h-4"></i> Aperçu & Lots
+        </button>
+        <button onclick="switchModalTab('rules')" data-tab="rules" class="modal-tab px-4 py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4"></i> Paramètres & Règlement
+        </button>
+        <button onclick="switchModalTab('schedule')" data-tab="schedule" class="modal-tab px-4 py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-2">
+          <i data-lucide="calendar-clock" class="w-4 h-4"></i> Calendrier
+        </button>
+        <button onclick="switchModalTab('register')" data-tab="register" class="modal-tab px-4 py-3.5 text-sm font-semibold border-b-2 border-transparent text-emerald-400 hover:text-emerald-300 whitespace-nowrap flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> Participer & Inscrits
+        </button>
+      </div>
+
+      <!-- Contenu scrollable de la modal -->
+      <div id="modalBody" class="p-6 sm:p-8 overflow-y-auto flex-1 space-y-6">
+        <!-- Injecté dynamiquement selon l'onglet actif -->
+      </div>
+
+      <!-- Footer action rapide -->
+      <div id="modalFooter" class="p-4 sm:px-8 border-t border-white/10 bg-arena-elevated/50 flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <!-- Injecté dynamiquement -->
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2 : MES PASS / TICKETS DE PARTICIPATION             -->
+  <!-- ========================================================= -->
+  <div id="myTicketsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="bg-arena-card border border-white/15 rounded-3xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-6 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+            <i data-lucide="ticket" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-xl font-bold text-white">Mes Pass Joueur</h3>
+            <p class="text-xs text-slate-400">Vos inscriptions enregistrées sur cet appareil</p>
+          </div>
+        </div>
+        <button onclick="closeModal('myTicketsModal')" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="myTicketsBody" class="p-6 overflow-y-auto space-y-4">
+        <!-- Tickets injectés -->
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3 : STUDIO ORGANISATEUR (Admin CMS sans backend)    -->
+  <!-- ========================================================= -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md">
+    <div class="bg-arena-card border border-indigo-500/30 rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      
+      <!-- Header Studio -->
+      <div class="p-5 sm:p-6 border-b border-white/10 bg-indigo-950/30 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30">
+            <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-xl font-bold text-white">Studio Organisateur</h3>
+            <p class="text-xs text-indigo-300">Créez, paramétrez et publiez vos concours en direct</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="exportConfigJSON()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition" title="Exporter vos concours pour les intégrer au code">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Exporter JSON
+          </button>
+          <button onclick="resetDemoData()" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-semibold text-rose-300 transition">
+            Réinitialiser démo
+          </button>
+          <button onclick="closeModal('adminModal')" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Corps Studio (Liste à gauche / Formulaire à droite) -->
+      <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+        
+        <!-- Colonne Gauche : Liste & Inscrits -->
+        <div class="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-white/10 p-5 space-y-4 bg-arena-bg/40">
+          <div class="flex items-center justify-between">
+            <h4 class="font-display font-bold text-sm uppercase tracking-wider text-slate-400">Vos Concours (<span id="adminContestCount">0</span>)</h4>
+            <button onclick="prepareNewContestForm()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nouveau
+            </button>
+          </div>
+          <div id="adminContestList" class="space-y-2.5 max-h-[45vh] lg:max-h-[60vh] overflow-y-auto pr-1">
+            <!-- Liste dynamique -->
+          </div>
+        </div>
+
+        <!-- Colonne Droite : Éditeur complet de paramètres -->
+        <div class="lg:col-span-7 p-5 sm:p-6 overflow-y-auto">
+          <h4 id="adminFormTitle" class="font-display text-lg font-bold text-white mb-4 flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-400"></i> Créer un nouveau jeu concours
+          </h4>
+
+          <form id="adminContestForm" onsubmit="saveContestFromAdmin(event)" class="space-y-4 text-sm">
+            <input type="hidden" id="adm_id">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Titre du concours *</label>
+                <input type="text" id="adm_title" required placeholder="Ex: Grand Tournoi EA FC 26" class="w-full px-3.5 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Jeu concerné *</label>
+                <input type="text" id="adm_game" required placeholder="Ex: EA Sports FC 26" class="w-full px-3.5 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Accroche courte *</label>
+              <input type="text" id="adm_subtitle" required placeholder="Ex: Affrontez les meilleurs joueurs et remportez le cashprize." class="w-full px-3.5 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none">
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Statut</label>
+                <select id="adm_status" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none">
+                  <option value="active">En cours (Ouvert)</option>
+                  <option value="upcoming">À venir</option>
+                  <option value="finished">Terminé</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Plateforme</label>
+                <select id="adm_platform" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none">
+                  <option value="Crossplay">Crossplay</option>
+                  <option value="Console">Console</option>
+                  <option value="PC">PC</option>
+                  <option value="Mobile">Mobile</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Thème visuel</label>
+                <select id="adm_theme" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none">
+                  <option value="theme-cyber">Cyber Indigo</option>
+                  <option value="theme-emerald">Émeraude Neon</option>
+                  <option value="theme-gold">Or Prestige</option>
+                  <option value="theme-crimson">Crimson Action</option>
+                </select>
+              </div>
+              <div class="flex items-end pb-2">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-amber-300">
+                  <input type="checkbox" id="adm_featured" class="rounded bg-arena-bg border-white/20 text-indigo-500">
+                  À la une (Hero)
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-white/5 border border-white/10">
+              <div>
+                <label class="block text-xs font-semibold text-amber-300 mb-1">Récompense globale *</label>
+                <input type="text" id="adm_prizeTotal" required placeholder="Ex: 500 000 FCFA" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Frais d'entrée</label>
+                <input type="text" id="adm_entryFee" placeholder="Ex: Gratuit" value="Gratuit" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Places max</label>
+                <input type="number" id="adm_maxSpots" min="2" value="64" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Lot 1er (Or)</label>
+                <input type="text" id="adm_prize1" placeholder="Ex: 300 000 FCFA + Trophée" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Lot 2e (Argent)</label>
+                <input type="text" id="adm_prize2" placeholder="Ex: 150 000 FCFA" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Lot 3e (Bronze)</label>
+                <input type="text" id="adm_prize3" placeholder="Ex: 50 000 FCFA" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:outline-none">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Format du tournoi</label>
+                <input type="text" id="adm_format" placeholder="Ex: Élimination directe BO3" value="Élimination directe" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Mode de jeu</label>
+                <input type="text" id="adm_mode" placeholder="Ex: 1v1 Solo" value="1v1 Solo" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Date limite / Coup d'envoi *</label>
+                <input type="datetime-local" id="adm_endDate" required class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:outline-none">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Éligibilité / Condition</label>
+                <input type="text" id="adm_eligibility" placeholder="Ex: Ouvert à tous, 16 ans minimum" value="Ouvert à tous (16+ ans)" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Arbitrage & Anti-triche</label>
+                <input type="text" id="adm_anticheat" placeholder="Ex: Capture d'écran + Arbitre live" value="Arbitrage officiel + Capture obligatoire" class="w-full px-3 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:outline-none">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Règlement détaillé (1 règle par ligne)</label>
+              <textarea id="adm_rules" rows="3" placeholder="Check-in obligatoire 30 min avant le début.&#10;Tout comportement toxique entraîne une disqualification.&#10;En cas de déconnexion, un délai de 5 min est accordé." class="w-full px-3.5 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Calendrier / Phases (Format: Phase | Date/Heure, une par ligne)</label>
+              <textarea id="adm_schedule" rows="3" placeholder="Ouverture des inscriptions | En cours&#10;Check-in des joueurs | Jour J - 14h00&#10;Phases finales & Remise des prix | Jour J - 18h00" class="w-full px-3.5 py-2 rounded-xl bg-arena-bg border border-white/10 text-white focus:border-indigo-500 focus:outline-none"></textarea>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-3">
+              <button type="button" onclick="prepareNewContestForm()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 font-semibold transition">Effacer</button>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-lg shadow-indigo-600/25 transition flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i> Enregistrer le concours
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-6 right-6 z-[60] translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="px-5 py-3.5 rounded-2xl bg-slate-900 border border-white/15 shadow-2xl flex items-center gap-3 text-sm font-medium text-white">
+      <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+      <span id="toastMessage">Action effectuée</span>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LOGIQUE APPLICATIVE JAVASCRIPT (100% AUTONOME)            -->
+  <!-- ========================================================= -->
+  <script>
+    // Helper pour générer une date future propre pour les exemples
+    const addDays = (days, hours = 18) => {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      d.setHours(hours, 0, 0, 0);
+      return d.toISOString().slice(0, 16);
+    };
+
+    // DONNÉES INITIALES DE DÉMONSTRATION (Modifiables via le Studio Organisateur)
+    const DEFAULT_CONTESTS = [
+      {
+        id: "c-eafc-masters",
+        featured: true,
+        status: "active",
+        title: "CHAMPIONS CUP — EA FC 26",
+        game: "EA Sports FC 26",
+        subtitle: "Le plus grand tournoi communautaire 1v1. Prouvez votre maîtrise tactique et décrochez le titre suprême.",
+        platform: "Console",
+        theme: "theme-cyber",
+        prizeTotal: "500 000 FCFA + PS5",
+        podium: [
+          "300 000 FCFA + PlayStation 5 Slim",
+          "150 000 FCFA + Manette DualSense Edge",
+          "50 000 FCFA + 3 mois PS Plus"
+        ],
+        entryFee: "Gratuit",
+        maxSpots: 64,
+        currentSpots: 49,
+        format: "Élimination directe (BO3 en finale)",
+        mode: "1v1 Solo (Équipes Classiques)",
+        endDate: addDays(4, 20),
+        eligibility: "Ouvert à tous • 16 ans min. • Connexion filaire recommandée",
+        anticheat: "Capture d'écran de fin de match + Arbitrage live Discord",
+        organizer: "Arena Hub Official",
+        rules: [
+          "Matchs de 6 minutes par mi-temps, vitesse normale, commandes libres (sauf défense héritage interdite).",
+          "Check-in obligatoire sur la plateforme 30 minutes avant le lancement du bracket.",
+          "En cas de score nul à la fin du temps réglementaire : prolongations puis tirs au but.",
+          "Tout joueur absent après 10 minutes d'attente est déclaré forfait."
+        ],
+        schedule: [
+          { label: "Ouverture des inscriptions", date: "En cours (places limitées)" },
+          { label: "Clôture & Tirage du bracket", date: "J-1 à 20h00" },
+          { label: "Check-in & Phases qualificatives", date: "Jour J • 14h00 - 18h00" },
+          { label: "Demi-finales & Grande Finale Live", date: "Jour J • 20h00" }
+        ]
+      },
+      {
+        id: "c-mobile-royale",
+        featured: false,
+        status: "active",
+        title: "MOBILE ROYALE SERIES",
+        game: "PUBG Mobile / Call of Duty Mobile",
+        subtitle: "4 escouades, 1 seule survivante. Préparez votre squad pour une soirée Battle Royale intense.",
+        platform: "Mobile",
+        theme: "theme-emerald",
+        prizeTotal: "250 000 FCFA",
+        podium: [
+          "150 000 FCFA (par Squad)",
+          "70 000 FCFA (par Squad)",
+          "30 000 FCFA + Skins exclusifs"
+        ],
+        entryFee: "Gratuit",
+        maxSpots: 25,
+        currentSpots: 18,
+        format: "4 manches (Points Classement + Kills)",
+        mode: "Squad (4 joueurs)",
+        endDate: addDays(2, 19),
+        eligibility: "Joueurs sur smartphone/tablette uniquement (Émulateurs PC bannis)",
+        anticheat: "Vérification ID joueur + Spectateur officiel dans le lobby",
+        organizer: "Arena Mobile Division",
+        rules: [
+          "Les émulateurs PC et manettes externes non autorisées entraînent un bannissement immédiat.",
+          "Barème : Top 1 = 15 pts, Top 2 = 12 pts, Top 3 = 10 pts + 1 pt par élimination.",
+          "Le capitaine d'équipe s'inscrit avec le nom de la Squad et reçoit le mot de passe du salon privé."
+        ],
+        schedule: [
+          { label: "Inscriptions des Squads", date: "Ouvert jusqu'à épuisement" },
+          { label: "Envoi des accès Lobby privé", date: "Jour J • 18h30" },
+          { label: "Lancement des 4 manches", date: "Jour J • 19h00" }
+        ]
+      },
+      {
+        id: "c-tekken-clash",
+        featured: false,
+        status: "upcoming",
+        title: "IRON FIST SHOWDOWN",
+        game: "Tekken 8",
+        subtitle: "Tournoi Crossplay haute précision. Sélectionnez votre combattant et grimpez jusqu'au podium.",
+        platform: "Crossplay",
+        theme: "theme-gold",
+        prizeTotal: "300 000 FCFA + Stick Arcade",
+        podium: [
+          "200 000 FCFA + Stick Arcade Pro",
+          "75 000 FCFA",
+          "25 000 FCFA"
+        ],
+        entryFee: "2 000 FCFA (ou Pass VIP)",
+        maxSpots: 32,
+        currentSpots: 11,
+        format: "Double Élimination (Winners & Losers Bracket)",
+        mode: "1v1 • FT2 (FT3 en Grande Finale)",
+        endDate: addDays(9, 17),
+        eligibility: "Crossplay PC / PS5 / Xbox Series activé",
+        anticheat: "Lobby privé surveillé • Câble Ethernet recommandé",
+        organizer: "FGC Arena",
+        rules: [
+          "Le gagnant d'un match doit conserver son personnage ; le perdant peut changer.",
+          "Sélection de l'arène aléatoire pour la première manche.",
+          "En cas de lag sévère confirmé par l'arbitre, un test de ping est effectué."
+        ],
+        schedule: [
+          { label: "Pré-inscriptions prioritaires", date: "Ouvertes" },
+          { label: "Publication de l'arbre officiel", date: "Dans 8 jours" },
+          { label: "Tournoi complet", date: "Dans 9 jours • 17h00" }
+        ]
+      },
+      {
+        id: "c-valorant-cup",
+        featured: false,
+        status: "finished",
+        title: "WINTER TACTICAL CUP",
+        game: "Valorant",
+        subtitle: "Édition hivernale 5v5 terminée avec brio. Consultez le palmarès et les paramètres de cette édition.",
+        platform: "PC",
+        theme: "theme-crimson",
+        prizeTotal: "400 000 FCFA",
+        podium: [
+          "Team Nova (250 000 FCFA)",
+          "Valkyrie Esport (100 000 FCFA)",
+          "Shadow Five (50 000 FCFA)"
+        ],
+        entryFee: "Gratuit",
+        maxSpots: 16,
+        currentSpots: 16,
+        format: "Arbre 16 équipes • BO1 puis BO3",
+        mode: "5v5 Compétitif",
+        endDate: addDays(-3, 20),
+        eligibility: "Compte niveau 20 minimum",
+        anticheat: "Vanguard actif + Arbitrage temps réel",
+        organizer: "Arena Hub Official",
+        rules: [
+          "Map Veto effectué 15 minutes avant chaque match.",
+          "2 pauses tactiques de 60 secondes autorisées par équipe et par carte."
+        ],
+        schedule: [
+          { label: "Qualifications", date: "Terminées" },
+          { label: "Grande Finale", date: "Terminée (Score 2-1 pour Team Nova)" }
+        ]
+      }
+    ];
+
+    // ÉTAT GLOBAL
+    let contests = [];
+    let registrations = [];
+    let currentFilter = { status: 'all', platform: 'all', search: '' };
+    let activeModalContestId = null;
+    let activeModalTab = 'overview';
+
+    // INITIALISATION
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('yearNow').textContent = new Date().getFullYear();
+      loadData();
+      renderAll();
+      startCountdownLoop();
+    });
+
+    function loadData() {
+      const savedContests = localStorage.getItem('arena_contests_v1');
+      const savedRegs = localStorage.getItem('arena_registrations_v1');
+      contests = savedContests ? JSON.parse(savedContests) : structuredClone(DEFAULT_CONTESTS);
+      registrations = savedRegs ? JSON.parse(savedRegs) : [];
+    }
+
+    function saveData() {
+      localStorage.setItem('arena_contests_v1', JSON.stringify(contests));
+      localStorage.setItem('arena_registrations_v1', JSON.stringify(registrations));
+    }
+
+    // SÉCURITÉ XSS (Échappement HTML)
+    function esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // RENDU PRINCIPAL
+    function renderAll() {
+      renderHero();
+      renderStatusCounts();
+      renderGrid();
+      updateTicketBadge();
+      lucide.createIcons();
+    }
+
+    // BADGE STATUT HTML
+    function getStatusBadgeHTML(status) {
+      if (status === 'active') {
+        return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> INSCRIPTIONS OUVERTES
+        </span>`;
+      }
+      if (status === 'upcoming') {
+        return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+          <i data-lucide="clock" class="w-3 h-3"></i> À VENIR
+        </span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-500/20 text-slate-300 border border-slate-500/30">
+        TERMINÉ
+      </span>`;
+    }
+
+    // RENDU HERO SPOTLIGHT
+    function renderHero() {
+      const heroContainer = document.getElementById('heroContainer');
+      const featured = contests.find(c => c.featured && c.status !== 'finished') 
+                    || contests.find(c => c.status === 'active') 
+                    || contests[0];
+
+      if (!featured) {
+        heroContainer.innerHTML = `<div class="p-10 rounded-3xl bg-arena-card border border-white/10 text-center text-slate-400">Aucun concours disponible pour le moment. Ouvrez le Studio Organisateur pour en créer un !</div>`;
+        return;
+      }
+
+      const spotsLeft = Math.max(0, featured.maxSpots - featured.currentSpots);
+      const fillPct = Math.min(100, Math.round((featured.currentSpots / featured.maxSpots) * 100));
+
+      heroContainer.innerHTML = `
+        <div class="relative rounded-3xl overflow-hidden border border-white/15 bg-arena-card shadow-2xl">
+          <!-- Fond dégradé dynamique -->
+          <div class="absolute inset-0 ${esc(featured.theme)} opacity-25"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-arena-bg via-arena-bg/90 to-arena-bg/60"></div>
+
+          <div class="relative z-10 p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            <!-- Colonne Gauche : Info principale -->
+            <div class="lg:col-span-7 space-y-5">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500 text-white shadow-lg shadow-indigo-500/30 flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> CONCOURS À LA UNE
+                </span>
+                ${getStatusBadgeHTML(featured.status)}
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-slate-200 border border-white/10">
+                  ${esc(featured.game)} • ${esc(featured.platform)}
+                </span>
+              </div>
+
+              <h1 class="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.08]">
+                ${esc(featured.title)}
+              </h1>
+
+              <p class="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed">
+                ${esc(featured.subtitle)}
+              </p>
+
+              <!-- Paramètres Clés Bento Mini -->
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                  <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Dotation Totale</div>
+                  <div class="font-display text-lg sm:text-xl font-bold text-amber-400 mt-0.5 truncate">${esc(featured.prizeTotal)}</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                  <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Format & Mode</div>
+                  <div class="font-display text-base sm:text-lg font-bold text-white mt-0.5 truncate">${esc(featured.mode)}</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                  <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Participation</div>
+                  <div class="font-display text-lg sm:text-xl font-bold text-emerald-400 mt-0.5 truncate">${esc(featured.entryFee)}</div>
+                </div>
+              </div>
+
+              <!-- Boutons CTA -->
+              <div class="flex flex-wrap items-center gap-3.5 pt-2">
+                <button onclick="openContestModal('${esc(featured.id)}', 'register')" class="px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm sm:text-base shadow-xl shadow-emerald-500/20 transition flex items-center gap-2">
+                  <i data-lucide="zap" class="w-5 h-5"></i> Rejoindre le concours
+                </button>
+                <button onclick="openContestModal('${esc(featured.id)}', 'overview')" class="px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm sm:text-base transition flex items-center gap-2">
+                  <i data-lucide="sliders" class="w-4 h-4"></i> Tous les paramètres
+                </button>
+              </div>
+            </div>
+
+            <!-- Colonne Droite : Compte à rebours & Places -->
+            <div class="lg:col-span-5">
+              <div class="p-6 rounded-3xl glass border border-white/15 space-y-6 animate-float">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Clôture / Coup d'envoi</span>
+                  <i data-lucide="timer" class="w-5 h-5 text-indigo-400"></i>
+                </div>
+
+                <!-- Timer dynamique -->
+                <div data-countdown="${esc(featured.endDate)}" data-countdown-style="boxes" class="grid grid-cols-4 gap-2.5 text-center">
+                  <!-- Rempli chaque seconde par JS -->
+                </div>
+
+                <!-- Jauge de places -->
+                <div class="space-y-2 pt-2 border-t border-white/10">
+                  <div class="flex items-center justify-between text-xs font-semibold">
+                    <span class="text-slate-300">${featured.currentSpots} / ${featured.maxSpots} inscrits</span>
+                    <span class="${spotsLeft <= 5 ? 'text-rose-400' : 'text-emerald-400'}">${spotsLeft} places restantes</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-500" style="width: ${fillPct}%"></div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 text-xs text-slate-400">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                  <span>${esc(featured.anticheat)}</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+    }
+
+    // COMPTEURS DES ONGLETS DE FILTRE
+    function renderStatusCounts() {
+      document.getElementById('count-all').textContent = contests.length;
+      document.getElementById('count-active').textContent = contests.filter(c => c.status === 'active').length;
+      document.getElementById('count-upcoming').textContent = contests.filter(c => c.status === 'upcoming').length;
+      document.getElementById('count-finished').textContent = contests.filter(c => c.status === 'finished').length;
+    }
+
+    function setStatusFilter(status) {
+      currentFilter.status = status;
+      document.querySelectorAll('.status-pill').forEach(btn => {
+        const isSelected = btn.getAttribute('data-status-btn') === status;
+        btn.className = isSelected
+          ? 'status-pill px-4 py-2 rounded-xl text-sm font-semibold transition bg-white text-slate-950 shadow-md'
+          : 'status-pill px-4 py-2 rounded-xl text-sm font-semibold transition bg-arena-card text-slate-300 border border-white/10 hover:bg-white/10';
+      });
+      renderGrid();
+      lucide.createIcons();
+    }
+
+    function applyFilters() {
+      currentFilter.search = document.getElementById('searchInput').value.trim().toLowerCase();
+      currentFilter.platform = document.getElementById('platformFilter').value;
+      renderGrid();
+      lucide.createIcons();
+    }
+
+    // RENDU DE LA GRILLE DES CONCOURS
+    function renderGrid() {
+      const grid = document.getElementById('contestsGrid');
+      const filtered = contests.filter(c => {
+        const matchStatus = currentFilter.status === 'all' || c.status === currentFilter.status;
+        const matchPlatform = currentFilter.platform === 'all' || c.platform === currentFilter.platform;
+        const matchSearch = !currentFilter.search ||
+          c.title.toLowerCase().includes(currentFilter.search) ||
+          c.game.toLowerCase().includes(currentFilter.search) ||
+          c.prizeTotal.toLowerCase().includes(currentFilter.search);
+        return matchStatus && matchPlatform && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-16 text-center rounded-3xl bg-arena-card/50 border border-white/10">
+            <i data-lucide="search-x" class="w-12 h-12 text-slate-500 mx-auto mb-3"></i>
+            <h3 class="font-display text-xl font-bold text-white">Aucun concours trouvé</h3>
+            <p class="text-slate-400 text-sm mt-1">Essayez de modifier vos filtres ou votre recherche.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(c => {
+        const spotsLeft = Math.max(0, c.maxSpots - c.currentSpots);
+        const fillPct = Math.min(100, Math.round((c.currentSpots / c.maxSpots) * 100));
+        const isRegistered = registrations.some(r => r.contestId === c.id);
+
+        return `
+          <article class="group rounded-3xl bg-arena-card border border-white/10 hover:border-indigo-500/50 transition-all duration-300 flex flex-col overflow-hidden shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-1">
+            <!-- Header Carte Visuel -->
+            <div class="relative h-36 p-5 ${esc(c.theme)} flex flex-col justify-between">
+              <div class="absolute inset-0 bg-gradient-to-t from-arena-card via-black/20 to-black/30"></div>
+              <div class="relative z-10 flex items-center justify-between gap-2">
+                ${getStatusBadgeHTML(c.status)}
+                <span class="px-2.5 py-1 rounded-lg bg-black/50 backdrop-blur-md text-[11px] font-bold text-white border border-white/10">
+                  ${esc(c.platform)}
+                </span>
+              </div>
+              <div class="relative z-10 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-200 bg-black/40 px-2.5 py-1 rounded-lg backdrop-blur-sm">
+                  ${esc(c.game)}
+                </span>
+                ${isRegistered ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-extrabold flex items-center gap-1"><i data-lucide="check" class="w-3 h-3"></i> Inscrit</span>` : ''}
+              </div>
+            </div>
+
+            <!-- Corps Carte -->
+            <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <h3 class="font-display text-xl font-bold text-white group-hover:text-indigo-300 transition line-clamp-1">${esc(c.title)}</h3>
+                <p class="text-slate-400 text-sm mt-1.5 line-clamp-2 leading-relaxed">${esc(c.subtitle)}</p>
+              </div>
+
+              <!-- Paramètres essentiels -->
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <div class="p-2.5 rounded-xl bg-white/5 border border-white/5">
+                  <div class="text-[10px] uppercase text-slate-400 font-semibold">Récompense</div>
+                  <div class="text-sm font-bold text-amber-400 truncate mt-0.5">${esc(c.prizeTotal)}</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-white/5 border border-white/5">
+                  <div class="text-[10px] uppercase text-slate-400 font-semibold">Format / Entrée</div>
+                  <div class="text-sm font-bold text-white truncate mt-0.5">${esc(c.mode)} • ${esc(c.entryFee)}</div>
+                </div>
+              </div>
+
+              <!-- Jauge & Compte à rebours inline -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400 flex items-center gap-1">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    <span data-countdown="${esc(c.endDate)}" data-countdown-style="inline">Calcul...</span>
+                  </span>
+                  <span class="font-semibold text-slate-300">${c.currentSpots}/${c.maxSpots}</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full ${c.status === 'finished' ? 'bg-slate-500' : 'bg-indigo-500'}" style="width: ${fillPct}%"></div>
+                </div>
+              </div>
+
+              <!-- Boutons d'action -->
+              <div class="pt-2 flex items-center gap-2.5">
+                <button onclick="openContestModal('${esc(c.id)}', 'overview')" class="flex-1 py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-semibold text-white transition">
+                  Paramètres
+                </button>
+                ${c.status !== 'finished' && spotsLeft > 0 ? `
+                  <button onclick="openContestModal('${esc(c.id)}', 'register')" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-bold text-white transition flex items-center gap-1.5">
+                    Participer <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                  </button>
+                ` : `
+                  <button onclick="openContestModal('${esc(c.id)}', 'overview')" class="py-2.5 px-4 rounded-xl bg-slate-800 text-sm font-semibold text-slate-400">
+                    ${c.status === 'finished' ? 'Palmarès' : 'Complet'}
+                  </button>
+                `}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // MODAL DÉTAIL COMPLET (TOUS LES PARAMÈTRES)
+    // =========================================================
+    function openContestModal(id, defaultTab = 'overview') {
+      const contest = contests.find(c => c.id === id);
+      if (!contest) return;
+
+      activeModalContestId = id;
+      activeModalTab = defaultTab;
+
+      const banner = document.getElementById('modalBanner');
+      banner.className = `relative p-6 sm:p-8 shrink-0 ${contest.theme}`;
+
+      document.getElementById('modalBadges').innerHTML = `
+        ${getStatusBadgeHTML(contest.status)}
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-black/40 text-white border border-white/15 backdrop-blur-sm">${esc(contest.game)}</span>
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-black/40 text-white border border-white/15 backdrop-blur-sm">${esc(contest.platform)}</span>
+      `;
+      document.getElementById('modalTitle').textContent = contest.title;
+      document.getElementById('modalSubtitle').textContent = contest.subtitle;
+
+      renderModalTabContent();
+      openModal('contestModal');
+    }
+
+    function closeContestModal() {
+      closeModal('contestModal');
+      activeModalContestId = null;
+    }
+
+    function switchModalTab(tab) {
+      activeModalTab = tab;
+      renderModalTabContent();
+    }
+
+    function renderModalTabContent() {
+      const c = contests.find(item => item.id === activeModalContestId);
+      if (!c) return;
+
+      // Style des onglets
+      document.querySelectorAll('.modal-tab').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-tab') === activeModalTab;
+        const isReg = btn.getAttribute('data-tab') === 'register';
+        btn.className = `modal-tab px-4 py-3.5 text-sm font-semibold border-b-2 whitespace-nowrap flex items-center gap-2 transition ${
+          isCurrent
+            ? (isReg ? 'border-emerald-400 text-emerald-400' : 'border-indigo-500 text-white')
+            : 'border-transparent text-slate-400 hover:text-white'
+        }`;
+      });
+
+      const body = document.getElementById('modalBody');
+      const spotsLeft = Math.max(0, c.maxSpots - c.currentSpots);
+
+      if (activeModalTab === 'overview') {
+        const podiumColors = [
+          'border-amber-500/40 bg-amber-500/10 text-amber-300',
+          'border-slate-300/30 bg-slate-300/10 text-slate-200',
+          'border-orange-500/30 bg-orange-500/10 text-orange-300'
+        ];
+        const podiumLabels = ['1ère Place (Or)', '2ème Place (Argent)', '3ème Place (Bronze)'];
+
+        body.innerHTML = `
+          <!-- Résumé Bento -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+              <div class="text-xs text-slate-400">Dotation Globale</div>
+              <div class="font-display text-lg font-bold text-amber-400 mt-1">${esc(c.prizeTotal)}</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+              <div class="text-xs text-slate-400">Frais d'entrée</div>
+              <div class="font-display text-lg font-bold text-emerald-400 mt-1">${esc(c.entryFee)}</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+              <div class="text-xs text-slate-400">Places</div>
+              <div class="font-display text-lg font-bold text-white mt-1">${c.currentSpots} / ${c.maxSpots}</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+              <div class="text-xs text-slate-400">Organisateur</div>
+              <div class="font-display text-base font-bold text-indigo-300 mt-1 truncate">${esc(c.organizer || 'Arena Hub')}</div>
+            </div>
+          </div>
+
+          <!-- Répartition des Récompenses -->
+          <div>
+            <h4 class="font-display text-lg font-bold text-white mb-3 flex items-center gap-2">
+              <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i> Répartition des récompenses
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${(c.podium || []).map((prize, idx) => `
+                <div class="p-4 rounded-2xl border ${podiumColors[idx] || 'border-white/10 bg-white/5 text-white'}">
+                  <div class="text-xs font-bold uppercase tracking-wider opacity-80">${podiumLabels[idx] || `Place #${idx+1}`}</div>
+                  <div class="font-display text-base font-bold mt-1.5">${esc(prize)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Compte à rebours -->
+          <div class="p-5 rounded-2xl bg-arena-bg border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Échéance du concours</div>
+              <div class="text-sm text-slate-200 mt-0.5">${new Date(c.endDate).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })}</div>
+            </div>
+            <div data-countdown="${esc(c.endDate)}" data-countdown-style="boxes" class="grid grid-cols-4 gap-2 w-full sm:w-auto text-center"></div>
+          </div>
+        `;
+      } 
+      else if (activeModalTab === 'rules') {
+        body.innerHTML = `
+          <!-- Matrice Technique -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-3">
+              <i data-lucide="swords" class="w-5 h-5 text-indigo-400 shrink-0 mt-0.5"></i>
+              <div>
+                <div class="text-xs text-slate-400 font-semibold">Format de compétition</div>
+                <div class="text-sm font-bold text-white mt-0.5">${esc(c.format)}</div>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-3">
+              <i data-lucide="users" class="w-5 h-5 text-indigo-400 shrink-0 mt-0.5"></i>
+              <div>
+                <div class="text-xs text-slate-400 font-semibold">Mode & Équipe</div>
+                <div class="text-sm font-bold text-white mt-0.5">${esc(c.mode)}</div>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-3">
+              <i data-lucide="user-check" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
+              <div>
+                <div class="text-xs text-slate-400 font-semibold">Conditions d'éligibilité</div>
+                <div class="text-sm font-bold text-white mt-0.5">${esc(c.eligibility)}</div>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-3">
+              <i data-lucide="shield-alert" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
+              <div>
+                <div class="text-xs text-slate-400 font-semibold">Arbitrage & Anti-triche</div>
+                <div class="text-sm font-bold text-white mt-0.5">${esc(c.anticheat)}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Règlement officiel -->
+          <div class="p-5 rounded-2xl bg-arena-bg border border-white/10">
+            <h4 class="font-display text-lg font-bold text-white mb-4 flex items-center gap-2">
+              <i data-lucide="scroll-text" class="w-5 h-5 text-indigo-400"></i> Règlement officiel du concours
+            </h4>
+            <ul class="space-y-3">
+              ${(c.rules || []).map((rule, i) => `
+                <li class="flex items-start gap-3 text-sm text-slate-300 leading-relaxed">
+                  <span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${i+1}</span>
+                  <span>${esc(rule)}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        `;
+      }
+      else if (activeModalTab === 'schedule') {
+        body.innerHTML = `
+          <div>
+            <h4 class="font-display text-lg font-bold text-white mb-4 flex items-center gap-2">
+              <i data-lucide="calendar-days" class="w-5 h-5 text-indigo-400"></i> Chronologie des étapes
+            </h4>
+            <div class="relative pl-6 border-l-2 border-indigo-500/30 space-y-6 my-4">
+              ${(c.schedule || []).map((step, idx) => `
+                <div class="relative">
+                  <span class="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-arena-card border-2 ${idx === 0 ? 'border-emerald-400' : 'border-indigo-400'}"></span>
+                  <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span class="font-display font-bold text-white text-base">${esc(step.label)}</span>
+                    <span class="px-3 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 text-xs font-bold w-fit">${esc(step.date)}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      else if (activeModalTab === 'register') {
+        const myTicket = registrations.find(r => r.contestId === c.id);
+        const contestRegs = registrations.filter(r => r.contestId === c.id);
+
+        if (myTicket) {
+          body.innerHTML = `
+            <div class="p-6 rounded-3xl bg-gradient-to-br from-emerald-950/60 to-arena-bg border border-emerald-500/40 text-center space-y-4">
+              <div class="w-14 h-14 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/30">
+                <i data-lucide="check-check" class="w-8 h-8"></i>
+              </div>
+              <h4 class="font-display text-2xl font-extrabold text-white">Vous êtes inscrit à ce concours !</h4>
+              <p class="text-sm text-slate-300">Conservez précieusement votre Pass Joueur ci-dessous pour le check-in.</p>
+              
+              <div class="max-w-md mx-auto p-5 rounded-2xl bg-arena-card border border-dashed border-emerald-400/50 text-left space-y-2">
+                <div class="flex justify-between text-xs text-slate-400"><span>PASS OFFICIEL</span><span class="font-mono text-emerald-400 font-bold">${esc(myTicket.ticketCode)}</span></div>
+                <div class="text-lg font-display font-bold text-white">${esc(myTicket.playerTag)}</div>
+                <div class="text-xs text-slate-300">Contact : ${esc(myTicket.contact)} ${myTicket.teamName ? `• Équipe : ${esc(myTicket.teamName)}` : ''}</div>
+              </div>
+            </div>
+          `;
+        } else if (c.status === 'finished' || spotsLeft <= 0) {
+          body.innerHTML = `
+            <div class="p-8 rounded-2xl bg-white/5 border border-white/10 text-center">
+              <i data-lucide="lock" class="w-10 h-10 text-slate-400 mx-auto mb-3"></i>
+              <h4 class="font-display text-xl font-bold text-white">${c.status === 'finished' ? 'Ce concours est terminé' : 'Toutes les places ont été réservées'}</h4>
+              <p class="text-sm text-slate-400 mt-1">Consultez les autres tournois disponibles sur la vitrine.</p>
+            </div>
+          `;
+        } else {
+          body.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <!-- Formulaire d'inscription -->
+              <form onsubmit="submitRegistration(event, '${esc(c.id)}')" class="lg:col-span-7 space-y-4 p-5 rounded-2xl bg-arena-bg border border-white/10">
+                <h4 class="font-display text-lg font-bold text-white">Formulaire de participation rapide</h4>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1.5">Pseudo en jeu (Gamertag / ID) *</label>
+                  <input type="text" id="reg_playerTag" required placeholder="Ex: Striker_237#991" class="w-full px-4 py-2.5 rounded-xl bg-arena-card border border-white/10 text-white text-sm focus:border-emerald-400 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">WhatsApp / Discord / Email *</label>
+                    <input type="text" id="reg_contact" required placeholder="Ex: @pseudo ou email" class="w-full px-4 py-2.5 rounded-xl bg-arena-card border border-white/10 text-white text-sm focus:border-emerald-400 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nom d'équipe (si Squad/Duo)</label>
+                    <input type="text" id="reg_teamName" placeholder="Optionnel" class="w-full px-4 py-2.5 rounded-xl bg-arena-card border border-white/10 text-white text-sm focus:border-emerald-400 focus:outline-none">
+                  </div>
+                </div>
+                <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-300 pt-1">
+                  <input type="checkbox" required class="mt-0.5 rounded bg-arena-card border-white/20 text-emerald-500">
+                  <span>J'ai lu et j'accepte l'intégralité du règlement et les critères d'éligibilité (${esc(c.eligibility)}).</span>
+                </label>
+                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+                  <i data-lucide="ticket" class="w-4 h-4"></i> Valider mon inscription (${esc(c.entryFee)})
+                </button>
+              </form>
+
+              <!-- Info places & Derniers inscrits -->
+              <div class="lg:col-span-5 space-y-4">
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+                  <div class="text-xs text-slate-400">Disponibilité</div>
+                  <div class="font-display text-2xl font-bold text-white mt-0.5">${spotsLeft} <span class="text-sm font-normal text-slate-400">places libres sur ${c.maxSpots}</span></div>
+                </div>
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+                  <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Inscriptions locales récentes</div>
+                  ${contestRegs.length ? `
+                    <ul class="space-y-2 text-xs">
+                      ${contestRegs.map(r => `<li class="flex justify-between text-slate-200"><span>• ${esc(r.playerTag)}</span><span class="font-mono text-emerald-400">${esc(r.ticketCode)}</span></li>`).join('')}
+                    </ul>
+                  ` : `<p class="text-xs text-slate-400">Soyez le premier à réserver votre place depuis ce navigateur !</p>`}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // Footer Modal
+      const footer = document.getElementById('modalFooter');
+      footer.innerHTML = `
+        <div class="text-xs text-slate-400">
+          <strong class="text-white">${esc(c.game)}</strong> • ${esc(c.format)}
+        </div>
+        <div class="flex items-center gap-2">
+          ${activeModalTab !== 'register' && c.status !== 'finished' && spotsLeft > 0 ? `
+            <button onclick="switchModalTab('register')" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold transition flex items-center gap-1.5">
+              Participer maintenant <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          ` : `
+            <button onclick="closeContestModal()" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-sm font-semibold transition">Fermer</button>
+          `}
+        </div>
+      `;
+
+      updateCountdowns();
+      lucide.createIcons();
+    }
+
+    // SOUMISSION INSCRIPTION
+    function submitRegistration(e, contestId) {
+      e.preventDefault();
+      const contest = contests.find(c => c.id === contestId);
+      if (!contest || contest.currentSpots >= contest.maxSpots) return;
+
+      const playerTag = document.getElementById('reg_playerTag').value.trim();
+      const contact = document.getElementById('reg_contact').value.trim();
+      const teamName = document.getElementById('reg_teamName').value.trim();
+
+      const ticketCode = 'ARENA-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+
+      registrations.unshift({
+        id: 'reg-' + Date.now(),
+        contestId,
+        contestTitle: contest.title,
+        game: contest.game,
+        playerTag,
+        contact,
+        teamName,
+        ticketCode,
+        createdAt: new Date().toISOString()
+      });
+
+      contest.currentSpots += 1;
+      saveData();
+      renderAll();
+      renderModalTabContent();
+      showToast(`Inscription confirmée ! Votre Pass : ${ticketCode}`);
+    }
+
+    // MES PASS JOUEUR
+    function openMyTicketsModal() {
+      const body = document.getElementById('myTicketsBody');
+      if (registrations.length === 0) {
+        body.innerHTML = `
+          <div class="text-center py-10">
+            <i data-lucide="ticket" class="w-12 h-12 text-slate-600 mx-auto mb-3"></i>
+            <p class="text-white font-semibold">Aucun Pass enregistré pour le moment</p>
+            <p class="text-xs text-slate-400 mt-1">Inscrivez-vous à un concours pour générer votre premier Pass Joueur.</p>
+          </div>
+        `;
+      } else {
+        body.innerHTML = registrations.map(r => `
+          <div class="p-4 rounded-2xl bg-arena-bg border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-emerald-400 font-mono">${esc(r.ticketCode)}</div>
+              <div class="font-display font-bold text-white text-base mt-0.5">${esc(r.contestTitle)}</div>
+              <div class="text-xs text-slate-400 mt-0.5">Joueur : <strong class="text-slate-200">${esc(r.playerTag)}</strong> • ${esc(r.game)}</div>
+            </div>
+            <button onclick="closeModal('myTicketsModal'); openContestModal('${esc(r.contestId)}', 'overview')" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-white transition shrink-0">
+              Voir le concours
+            </button>
+          </div>
+        `).join('');
+      }
+      openModal('myTicketsModal');
+      lucide.createIcons();
+    }
+
+    function updateTicketBadge() {
+      const badge = document.getElementById('ticketCountBadge');
+      if (registrations.length > 0) {
+        badge.textContent = registrations.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // =========================================================
+    // STUDIO ORGANISATEUR (CRÉATION / ÉDITION / EXPORT)
+    // =========================================================
+    function openAdminStudio() {
+      renderAdminList();
+      prepareNewContestForm();
+      openModal('adminModal');
+      lucide.createIcons();
+    }
+
+    function renderAdminList() {
+      document.getElementById('adminContestCount').textContent = contests.length;
+      const list = document.getElementById('adminContestList');
+
+      list.innerHTML = contests.map(c => `
+        <div class="p-3.5 rounded-2xl bg-arena-card border border-white/10 hover:border-indigo-500/40 transition flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              ${c.featured ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">UNE</span>` : ''}
+              <span class="text-[10px] uppercase font-bold ${c.status === 'active' ? 'text-emerald-400' : c.status === 'upcoming' ? 'text-amber-400' : 'text-slate-400'}">${esc(c.status)}</span>
+            </div>
+            <div class="font-display font-bold text-sm text-white truncate mt-0.5">${esc(c.title)}</div>
+            <div class="text-xs text-slate-400 truncate">${esc(c.game)} • ${c.currentSpots}/${c.maxSpots} inscrits</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="editContestInAdmin('${esc(c.id)}')" class="p-2 rounded-lg bg-white/5 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-300 transition" title="Modifier">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button onclick="deleteContest('${esc(c.id)}')" class="p-2 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 transition" title="Supprimer">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function prepareNewContestForm() {
+      document.getElementById('adminContestForm').reset();
+      document.getElementById('adm_id').value = '';
+      document.getElementById('adm_endDate').value = addDays(7, 20);
+      document.getElementById('adminFormTitle').innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-indigo-400"></i> Créer un nouveau jeu concours`;
+      lucide.createIcons();
+    }
+
+    function editContestInAdmin(id) {
+      const c = contests.find(item => item.id === id);
+      if (!c) return;
+
+      document.getElementById('adm_id').value = c.id;
+      document.getElementById('adm_title').value = c.title;
+      document.getElementById('adm_game').value = c.game;
+      document.getElementById('adm_subtitle').value = c.subtitle;
+      document.getElementById('adm_status').value = c.status;
+      document.getElementById('adm_platform').value = c.platform;
+      document.getElementById('adm_theme').value = c.theme;
+      document.getElementById('adm_featured').checked = !!c.featured;
+      document.getElementById('adm_prizeTotal').value = c.prizeTotal;
+      document.getElementById('adm_entryFee').value = c.entryFee;
+      document.getElementById('adm_maxSpots').value = c.maxSpots;
+      document.getElementById('adm_prize1').value = (c.podium && c.podium[0]) || '';
+      document.getElementById('adm_prize2').value = (c.podium && c.podium[1]) || '';
+      document.getElementById('adm_prize3').value = (c.podium && c.podium[2]) || '';
+      document.getElementById('adm_format').value = c.format;
+      document.getElementById('adm_mode').value = c.mode;
+      document.getElementById('adm_endDate').value = c.endDate;
+      document.getElementById('adm_eligibility').value = c.eligibility;
+      document.getElementById('adm_anticheat').value = c.anticheat;
+      document.getElementById('adm_rules').value = (c.rules || []).join('\n');
+      document.getElementById('adm_schedule').value = (c.schedule || []).map(s => `${s.label} | ${s.date}`).join('\n');
+
+      document.getElementById('adminFormTitle').innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-amber-400"></i> Modifier : ${esc(c.title)}`;
+      lucide.createIcons();
+    }
+
+    function saveContestFromAdmin(e) {
+      e.preventDefault();
+      const existingId = document.getElementById('adm_id').value;
+      const isFeatured = document.getElementById('adm_featured').checked;
+
+      if (isFeatured) {
+        contests.forEach(c => c.featured = false);
+      }
+
+      const rulesRaw = document.getElementById('adm_rules').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const scheduleRaw = document.getElementById('adm_schedule').value.split('\n').map(s => s.trim()).filter(Boolean).map(line => {
+        const parts = line.split('|');
+        return { label: (parts[0] || '').trim(), date: (parts[1] || 'À confirmer').trim() };
+      });
+
+      const podium = [
+        document.getElementById('adm_prize1').value.trim(),
+        document.getElementById('adm_prize2').value.trim(),
+        document.getElementById('adm_prize3').value.trim()
+      ].filter(Boolean);
+
+      const newObj = {
+        id: existingId || ('c-' + Date.now()),
+        featured: isFeatured,
+        status: document.getElementById('adm_status').value,
+        title: document.getElementById('adm_title').value.trim(),
+        game: document.getElementById('adm_game').value.trim(),
+        subtitle: document.getElementById('adm_subtitle').value.trim(),
+        platform: document.getElementById('adm_platform').value,
+        theme: document.getElementById('adm_theme').value,
+        prizeTotal: document.getElementById('adm_prizeTotal').value.trim(),
+        podium: podium.length ? podium : [document.getElementById('adm_prizeTotal').value.trim()],
+        entryFee: document.getElementById('adm_entryFee').value.trim() || 'Gratuit',
+        maxSpots: parseInt(document.getElementById('adm_maxSpots').value, 10) || 32,
+        currentSpots: existingId ? (contests.find(c => c.id === existingId)?.currentSpots || 0) : 0,
+        format: document.getElementById('adm_format').value.trim(),
+        mode: document.getElementById('adm_mode').value.trim(),
+        endDate: document.getElementById('adm_endDate').value,
+        eligibility: document.getElementById('adm_eligibility').value.trim(),
+        anticheat: document.getElementById('adm_anticheat').value.trim(),
+        organizer: "Arena Hub Official",
+        rules: rulesRaw.length ? rulesRaw : ["Règlement standard de la plateforme applicable."],
+        schedule: scheduleRaw.length ? scheduleRaw : [{ label: "Inscriptions & Tournoi", date: "Voir date limite" }]
+      };
+
+      if (existingId) {
+        const idx = contests.findIndex(c => c.id === existingId);
+        if (idx !== -1) contests[idx] = newObj;
+        showToast("Concours mis à jour avec succès !");
+      } else {
+        contests.unshift(newObj);
+        showToast("Nouveau concours publié sur la vitrine !");
+      }
+
+      saveData();
+      renderAll();
+      renderAdminList();
+      prepareNewContestForm();
+    }
+
+    function deleteContest(id) {
+      if (!confirm("Supprimer définitivement ce concours ?")) return;
+      contests = contests.filter(c => c.id !== id);
+      saveData();
+      renderAll();
+      renderAdminList();
+      showToast("Concours supprimé.");
+    }
+
+    function exportConfigJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(contests, null, 2));
+      const dl = document.createElement('a');
+      dl.setAttribute("href", dataStr);
+      dl.setAttribute("download", "concours-arena-config.json");
+      document.body.appendChild(dl);
+      dl.click();
+      dl.remove();
+      showToast("Configuration JSON exportée !");
+    }
+
+    function resetDemoData() {
+      if (!confirm("Restaurer les concours d'exemple et vider les données locales ?")) return;
+      localStorage.removeItem('arena_contests_v1');
+      localStorage.removeItem('arena_registrations_v1');
+      loadData();
+      renderAll();
+      renderAdminList();
+      prepareNewContestForm();
+      showToast("Données de démonstration restaurées.");
+    }
+
+    // =========================================================
+    // COMPTEURS À REBOURS EN TEMPS RÉEL
+    // =========================================================
+    function startCountdownLoop() {
+      updateCountdowns();
+      setInterval(updateCountdowns, 1000);
+    }
+
+    function updateCountdowns() {
+      const now = Date.now();
+      document.querySelectorAll('[data-countdown]').forEach(el => {
+        const target = new Date(el.getAttribute('data-countdown')).getTime();
+        const style = el.getAttribute('data-countdown-style');
+        const diff = target - now;
+
+        if (isNaN(target) || diff <= 0) {
+          if (style === 'boxes') {
+            el.innerHTML = `<div class="col-span-4 py-3 rounded-xl bg-white/5 text-xs font-bold text-slate-400 uppercase tracking-wider">Échéance atteinte / En cours</div>`;
+          } else {
+            el.textContent = "Clôturé";
+          }
+          return;
+        }
+
+        const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const m = Math.floor((diff / (1000 * 60)) % 60);
+        const s = Math.floor((diff / 1000) % 60);
+
+        const pad = n => String(n).padStart(2, '0');
+
+        if (style === 'boxes') {
+          el.innerHTML = `
+            <div class="p-2.5 rounded-xl bg-white/5 border border-white/10"><div class="font-display text-xl sm:text-2xl font-extrabold text-white">${pad(d)}</div><div class="text-[10px] text-slate-400 uppercase">Jours</div></div>
+            <div class="p-2.5 rounded-xl bg-white/5 border border-white/10"><div class="font-display text-xl sm:text-2xl font-extrabold text-white">${pad(h)}</div><div class="text-[10px] text-slate-400 uppercase">Heures</div></div>
+            <div class="p-2.5 rounded-xl bg-white/5 border border-white/10"><div class="font-display text-xl sm:text-2xl font-extrabold text-white">${pad(m)}</div><div class="text-[10px] text-slate-400 uppercase">Min</div></div>
+            <div class="p-2.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30"><div class="font-display text-xl sm:text-2xl font-extrabold text-indigo-300">${pad(s)}</div><div class="text-[10px] text-indigo-300 uppercase">Sec</div></div>
+          `;
+        } else {
+          el.textContent = d > 0 ? `${d}j ${pad(h)}h ${pad(m)}m` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+        }
+      });
+    }
+
+    // UTILITAIRES MODALES & PARTAGE
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function shareCurrentContest() {
+      const c = contests.find(item => item.id === activeModalContestId);
+      if (!c) return;
+      const text = `Participe au concours "${c.title}" (${c.game}) — À gagner : ${c.prizeTotal} ! ${window.location.href}`;
+      navigator.clipboard?.writeText(text);
+      showToast("Lien et résumé du concours copiés !");
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, 3500);
+    }
+  </script>
+</body>
+</html>
