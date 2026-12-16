@@ -1,0 +1,19 @@
+{
+  "name": "arena-hub",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ARENA HUB — tournament & competition management platform",
+  "scripts": {
+    "dev": "concurrently -n backend,frontend -c blue,magenta \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "test": "npm run test -w backend",
+    "db:migrate": "node database/migrate.js",
+    "db:seed": "node database/seed.js",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "workspaces": ["backend", "frontend"]
+}
