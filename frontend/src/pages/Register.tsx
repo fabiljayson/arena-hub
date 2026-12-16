@@ -43,7 +43,7 @@ export default function Register() {
         <p className="mt-1 text-sm text-slate-400">Rejoignez la scène ARENA HUB</p>
       </div>
       <form onSubmit={submit} className="rounded-2xl border border-white/10 bg-arena-card/70 p-6 space-y-4">
-        {error && <ErrorBox error={error} />}
+        {Boolean(error) && <ErrorBox error={error} />}
         <Field label="Nom affiché">
           <input className={inputCls} required minLength={2} maxLength={80} value={form.displayName}
             onChange={(e) => setForm({ ...form, displayName: e.target.value })} />

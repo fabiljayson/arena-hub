@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { api } from '../../lib/api';
-import type { Game, Platform, TournamentDetail } from '../../types';
-import { Field, inputCls, ErrorBox } from '../ui';
+import { api } from '../lib/api';
+import type { Game, Platform, TournamentDetail } from '../types';
+import { Field, inputCls, ErrorBox } from './ui';
 
 export interface TournamentFormValue {
   title: string; gameId: string; platformId: string; subtitle: string; description: string;
@@ -116,7 +116,7 @@ export function TournamentForm({
   const sel = 'rounded-lg border border-white/15 bg-arena-elevated/60 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500';
   return (
     <form onSubmit={submit} className="space-y-6">
-      {error && <ErrorBox error={error} />}
+      {Boolean(error) && <ErrorBox error={error} />}
       <div className="grid sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2"><Field label="Titre"><input className={inputCls} required minLength={3} value={form.title} onChange={set('title')} /></Field></div>
         <Field label="Sous-titre"><input className={inputCls} value={form.subtitle} onChange={set('subtitle')} /></Field>

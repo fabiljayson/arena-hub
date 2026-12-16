@@ -174,6 +174,7 @@ export interface OrganizerRegistration {
   username: string;
   displayName: string;
   email: string;
+  teamId?: number | null;
   teamName?: string | null;
   teamTag?: string | null;
   passCode?: string | null;

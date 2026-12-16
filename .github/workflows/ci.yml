@@ -32,6 +32,10 @@ jobs:
           DB_NAME: arena_hub_test
           DB_PASSWORD: arena_test_password
           JWT_SECRET: ci-test-secret
+      - run: npm run db:seed
+        env:
+          DB_NAME: arena_hub_test
+          DB_PASSWORD: arena_test_password
       - run: npm run test -w backend
       - run: npm run build -w backend
 

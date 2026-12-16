@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ticket, Users, Bell, User as UserIcon, LogOut, Check, X, Copy, ShieldCheck } from 'lucide-react';
-import { api, ApiRequestError } from '../../../lib/api';
-import { useAuth } from '../../../contexts/AuthContext';
+import { api, ApiRequestError } from '../../lib/api';
+import { useAuth } from '../../contexts/AuthContext';
 import type {
   Game, Notification, PlayerPass, Registration, Team, TeamDetail, TeamInvitation,
-} from '../../../types';
-import { PageHeader, Spinner, ErrorBox, EmptyState, Field, inputCls } from '../../../components/ui';
-import { StatusBadge } from '../../../components/chrome';
+} from '../../types';
+import { PageHeader, Spinner, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
+import { StatusBadge } from '../../components/chrome';
 
 function useTab<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);

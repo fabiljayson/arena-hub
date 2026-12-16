@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { PageHeader, EmptyState } from '../components/ui';
+import { PageHeader } from '../components/ui';
 
 const FAQS = [
   {

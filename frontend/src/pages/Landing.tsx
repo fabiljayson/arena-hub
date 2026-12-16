@@ -55,7 +55,7 @@ export default function Landing() {
 
       {/* Spotlight */}
       {loading && <Spinner label="Chargement des tournois…" />}
-      {error && <div className="max-w-7xl mx-auto px-4"><ErrorBox error={error} /></div>}
+      {Boolean(error) && <div className="max-w-7xl mx-auto px-4"><ErrorBox error={error} /></div>}
       {!loading && spotlight && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
           <Link to={`/tournois/${spotlight.slug}`} className="group relative block rounded-3xl overflow-hidden border border-white/10">

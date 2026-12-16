@@ -31,7 +31,7 @@ export default function ForgotPassword() {
         </div>
       ) : (
         <form onSubmit={submit} className="rounded-2xl border border-white/10 bg-arena-card/70 p-6 space-y-4">
-          {error && <ErrorBox error={error} />}
+          {Boolean(error) && <ErrorBox error={error} />}
           <Field label="Email">
             <input className={inputCls} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>

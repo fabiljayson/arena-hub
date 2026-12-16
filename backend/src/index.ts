@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -30,19 +32,31 @@ app.use(API_PREFIX, apiRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-const server = app.listen(env.PORT, () => {
-  console.log(`[arena-hub] API listening on http://localhost:${env.PORT}${API_PREFIX}`);
-});
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+let server: ReturnType<typeof app.listen> | undefined;
+if (isMain) {
+  server = app.listen(env.PORT, () => {
+    console.log(`[arena-hub] API listening on http://localhost:${env.PORT}${API_PREFIX}`);
+  });
+}
 
 async function shutdown(signal: string) {
   console.log(`[arena-hub] ${signal} reçu — arrêt…`);
-  server.close(async () => {
+  if (server) {
+    server.close(async () => {
+      await pool.end();
+      process.exit(0);
+    });
+  } else {
     await pool.end();
     process.exit(0);
-  });
+  }
 }
-for (const sig of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(sig, () => void shutdown(sig));
+if (isMain) {
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+    process.on(sig, () => void shutdown(sig));
+  }
 }
 
 export { app };

@@ -8,6 +8,9 @@ import TournamentDetail from './pages/TournamentDetail';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
+import VerifyEmail from './pages/VerifyEmail';
+import ResetPassword from './pages/ResetPassword';
+import TeamInvite from './pages/TeamInvite';
 import Legal from './pages/Legal';
 import Faq from './pages/Faq';
 import Contact from './pages/Contact';
@@ -66,6 +69,9 @@ export default function App() {
           <Route path="/connexion" element={<GuestOnly><Login /></GuestOnly>} />
           <Route path="/inscription" element={<GuestOnly><Register /></GuestOnly>} />
           <Route path="/mot-de-passe-oublie" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/teams/invite" element={<TeamInvite />} />
           <Route path="/tableau-de-bord" element={<RequireAuth><PlayerDashboard /></RequireAuth>} />
           <Route path="/organisateur" element={<RequireRole roles={['organizer', 'admin']}><OrganizerDashboard /></RequireRole>} />
           <Route path="/organisateur/tournois/:id" element={<RequireRole roles={['organizer', 'admin']}><TournamentManage /></RequireRole>} />

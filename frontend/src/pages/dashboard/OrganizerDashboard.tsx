@@ -61,7 +61,7 @@ function ApplyCard() {
         <p className="font-semibold text-white">Devenir organisateur</p>
         <p className="text-sm text-slate-400 mt-1">Soumettez une candidature — notre équipe l'examine sous 48–72h.</p>
       </div>
-      {error && <ErrorBox error={error} />}
+      {Boolean(error) && <ErrorBox error={error} />}
       <Field label="Nom de l'organisation"><input className={inputCls} required minLength={2} value={form.orgName} onChange={(e) => setForm({ ...form, orgName: e.target.value })} /></Field>
       <Field label="Description"><textarea className={`${inputCls} min-h-20`} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
       <button disabled={busy} className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold px-5 py-2.5 rounded-lg">

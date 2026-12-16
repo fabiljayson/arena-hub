@@ -1,0 +1,909 @@
+openapi: 3.0.3
+info:
+  title: Arena Hub API
+  version: 0.1.0
+  description: >-
+    API REST de la plateforme Arena Hub — tournois, inscriptions,
+    Player Pass, équipes, matchs, résultats et administration.
+    Toutes les réponses sont enveloppées dans `{ data }` ou `{ error: { code, message } }`.
+servers:
+  - url: /api/v1
+    description: API locale
+
+tags:
+  - name: health
+  - name: auth
+  - name: users
+  - name: legal
+  - name: catalog
+  - name: tournaments
+  - name: registrations
+  - name: player-passes
+  - name: teams
+  - name: matches
+  - name: notifications
+  - name: organizer
+  - name: admin
+  - name: reports
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: État du service
+      responses:
+        '200': { description: OK }
+
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Inscription (rôle player, statut pending)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, username, password, displayName]
+              properties:
+                email: { type: string, format: email }
+                username: { type: string, minLength: 3, maxLength: 32 }
+                password: { type: string, minLength: 10, description: "lettre + chiffre requis" }
+                displayName: { type: string, minLength: 2, maxLength: 80 }
+      responses:
+        '201': { description: Compte créé, email de vérification envoyé }
+        '400': { description: Validation échouée }
+        '409': { description: Email ou pseudo déjà utilisé }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Connexion (email ou username)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, password]
+              properties:
+                identifier: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: accessToken + cookie refresh httpOnly
+        '401': { description: Identifiants invalides ou compte suspendu }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Rotation du refresh token (cookie ah_refresh)
+      responses:
+        '200': { description: Nouvel accessToken }
+        '401': { description: Refresh token absent/révoqué/expiré }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Déconnexion (révoque le refresh token)
+      responses:
+        '200': { description: Déconnecté }
+
+  /auth/verify-email:
+    post:
+      tags: [auth]
+      summary: Confirme l'email via le token du lien
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties: { token: { type: string } }
+      responses:
+        '200': { description: Email vérifié }
+        '400': { description: Token invalide ou expiré }
+
+  /auth/resend-verification:
+    post:
+      tags: [auth]
+      summary: Renvoyer l'email de vérification (auth requis)
+      responses:
+        '200': { description: Envoyé ou déjà vérifié }
+
+  /auth/forgot-password:
+    post:
+      tags: [auth]
+      summary: Demande un lien de réinitialisation (pas d'énumération)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email } }
+      responses:
+        '200': { description: "Toujours { sent: true }" }
+
+  /auth/reset-password:
+    post:
+      tags: [auth]
+      summary: Réinitialise le mot de passe via token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { type: string, minLength: 10 }
+      responses:
+        '200': { description: Mot de passe mis à jour }
+        '400': { description: Token invalide ou expiré }
+
+  /users/me:
+    get:
+      tags: [users]
+      summary: Profil courant
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Utilisateur courant }
+        '401': { description: Non authentifié }
+    patch:
+      tags: [users]
+      summary: Met à jour le profil (displayName, avatarUrl, …)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Profil mis à jour }
+
+  /users/me/legal-status:
+    get:
+      tags: [users]
+      summary: Statut d'acceptation des documents légaux
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Versions acceptées par document }
+
+  /users/me/legal-acceptances:
+    post:
+      tags: [users]
+      summary: Accepte explicitement les documents légaux
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Acceptations enregistrées }
+
+  /legal/documents:
+    get:
+      tags: [legal]
+      summary: Dernières versions des documents légaux (public)
+      parameters:
+        - { name: lang, in: query, schema: { type: string, enum: [fr, en] } }
+      responses:
+        '200': { description: Liste des documents }
+
+  /catalog/games:
+    get:
+      tags: [catalog]
+      summary: Jeux disponibles (public)
+      responses:
+        '200': { description: Liste des jeux }
+
+  /catalog/platforms:
+    get:
+      tags: [catalog]
+      summary: Plateformes disponibles (public)
+      responses:
+        '200': { description: Liste des plateformes }
+
+  /tournaments:
+    get:
+      tags: [tournaments]
+      summary: Catalogue public des tournois
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: gameId, in: query, schema: { type: integer } }
+        - { name: platformId, in: query, schema: { type: integer } }
+        - { name: search, in: query, schema: { type: string } }
+        - { name: featured, in: query, schema: { type: boolean } }
+        - { name: teamSize, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 12, maximum: 50 } }
+      responses:
+        '200': { description: "{ items, total, page, limit }" }
+    post:
+      tags: [tournaments]
+      summary: Crée un tournoi (organisateur — statut draft)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TournamentInput' }
+      responses:
+        '201': { description: Tournoi créé }
+        '403': { description: Permission tournament.create requise }
+
+  /tournaments/mine/list:
+    get:
+      tags: [tournaments]
+      summary: Tournois de l'organisateur connecté (organizer/admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Liste des tournois gérés }
+
+  /tournaments/{idOrSlug}:
+    get:
+      tags: [tournaments]
+      summary: Détail public d'un tournoi (règles, prix, horaires, places, résultats, inscription courante)
+      parameters:
+        - { name: idOrSlug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Détail du tournoi }
+        '404': { description: Introuvable }
+
+  /tournaments/{id}/manage:
+    get:
+      tags: [tournaments]
+      summary: Détail + inscriptions pour l'organisateur propriétaire (ou admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Détail étendu }
+        '403': { description: Non propriétaire }
+
+  /tournaments/{id}:
+    patch:
+      tags: [tournaments]
+      summary: Modifie un tournoi (statuts éditables uniquement)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TournamentInput' }
+      responses:
+        '200': { description: Mis à jour }
+        '403': { description: Non propriétaire }
+        '422': { description: Statut non éditable }
+    delete:
+      tags: [tournaments]
+      summary: Soft-delete (draft/published uniquement)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Supprimé }
+        '422': { description: Tournoi déjà engagé }
+
+  /tournaments/{id}/status:
+    post:
+      tags: [tournaments]
+      summary: Transition de cycle de vie
+      description: >-
+        Machine à états : draft→published→registration_open→registration_closed
+        →check_in→in_progress→completed→archived. Transitions invalides → 422.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [draft, published, registration_open, registration_closed, check_in, in_progress, completed, archived]
+      responses:
+        '200': { description: Statut mis à jour }
+        '422': { description: Transition invalide }
+
+  /tournaments/{id}/register:
+    post:
+      tags: [registrations]
+      summary: Inscrit l'utilisateur courant (transactionnel, capacité + doublons)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                playerTag: { type: string, maxLength: 64 }
+                contact: { type: string, maxLength: 190 }
+                teamId: { type: integer, description: "requis si teamSize > 1" }
+      responses:
+        '201': { description: "{ registrationId, passCode (AH-XXXXXX), reactivated }" }
+        '402': { description: Paiement requis (non encore disponible en ligne) }
+        '409': { description: Déjà inscrit ou tournoi complet (TOURNAMENT_FULL) }
+        '422': { description: Inscriptions non ouvertes / équipe invalide }
+
+  /registrations/mine:
+    get:
+      tags: [registrations]
+      summary: Inscriptions de l'utilisateur courant
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Liste des inscriptions + passCode }
+
+  /registrations/{id}:
+    delete:
+      tags: [registrations]
+      summary: Annule sa propre inscription (révoque le Player Pass)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Annulée }
+        '403': { description: Inscription d'un autre utilisateur }
+
+  /organizer/tournaments/{id}/registrations:
+    get:
+      tags: [registrations]
+      summary: Liste des inscriptions d'un tournoi (organisateur)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Inscriptions avec participants et pass }
+        '403': { description: Non propriétaire }
+
+  /organizer/registrations/{id}/check-in:
+    post:
+      tags: [registrations]
+      summary: Check-in d'un participant (statuts check_in/in_progress)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method: { type: string, enum: [manual, qr, code], default: manual }
+      responses:
+        '200': { description: Checké-in }
+        '422': { description: Mauvais statut de tournoi }
+
+  /organizer/registrations/{id}/status:
+    patch:
+      tags: [registrations]
+      summary: Change le statut d'une inscription (registered/waitlisted/rejected/cancelled)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [registered, waitlisted, rejected, cancelled] }
+      responses:
+        '200': { description: Statut mis à jour }
+
+  /player-passes/verify:
+    get:
+      tags: [player-passes]
+      summary: Vérifie un code Player Pass (public)
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: "{ valid, code, tournament, holder masqué, … }" }
+
+  /player-passes/mine:
+    get:
+      tags: [player-passes]
+      summary: Player Pass de l'utilisateur courant
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Liste des pass }
+
+  /teams:
+    post:
+      tags: [teams]
+      summary: Crée une équipe (créateur = capitaine)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, tag]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 80 }
+                tag: { type: string, minLength: 2, maxLength: 16 }
+                gameId: { type: integer, nullable: true }
+      responses:
+        '201': { description: Équipe + membres }
+        '409': { description: Nom ou tag déjà utilisé }
+
+  /teams/mine:
+    get:
+      tags: [teams]
+      summary: Équipes dont l'utilisateur est membre
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Liste des équipes }
+
+  /teams/invitations:
+    get:
+      tags: [teams]
+      summary: Invitations d'équipe en attente pour l'utilisateur courant
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Invitations pending }
+
+  /teams/invitations/preview:
+    get:
+      tags: [teams]
+      summary: Aperçu public d'une invitation par token
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: "{ team, status, inviteeEmail }" }
+
+  /teams/invitations/{token}/respond:
+    post:
+      tags: [teams]
+      summary: Accepte/refuse une invitation via le token email
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accept]
+              properties: { accept: { type: boolean } }
+      responses:
+        '200': { description: "{ accepted }" }
+
+  /teams/invitations/by-id/{id}/respond:
+    post:
+      tags: [teams]
+      summary: Accepte/refuse une invitation depuis la liste en-app
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accept]
+              properties: { accept: { type: boolean } }
+      responses:
+        '200': { description: "{ accepted }" }
+
+  /teams/{id}:
+    get:
+      tags: [teams]
+      summary: Détail d'une équipe (membres)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Équipe + membres }
+    patch:
+      tags: [teams]
+      summary: Renomme/modifie (capitaine ou admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Mis à jour }
+    delete:
+      tags: [teams]
+      summary: Supprime l'équipe (capitaine ; refusée si inscriptions actives)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Supprimée }
+
+  /teams/{id}/invitations:
+    post:
+      tags: [teams]
+      summary: Invite un membre (email ou userId) — capitaine
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                userId: { type: integer }
+      responses:
+        '201': { description: Invitation envoyée }
+        '403': { description: Réservé au capitaine }
+
+  /teams/{id}/members/{userId}:
+    delete:
+      tags: [teams]
+      summary: Retire un membre (capitaine ; pas le capitaine)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: userId, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Retiré }
+
+  /teams/{id}/leave:
+    post:
+      tags: [teams]
+      summary: Quitte l'équipe (le capitaine doit transférer d'abord)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: A quitté }
+
+  /teams/{id}/transfer:
+    post:
+      tags: [teams]
+      summary: Transfère le capitanat à un membre actif
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newCaptainId]
+              properties: { newCaptainId: { type: integer } }
+      responses:
+        '200': { description: Transféré }
+
+  /tournaments/{id}/matches:
+    get:
+      tags: [matches]
+      summary: Matchs d'un tournoi (public hors drafts)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Matchs avec participants }
+    post:
+      tags: [matches]
+      summary: Crée un match (organisateur, participants inscrits)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [participants]
+              properties:
+                round: { type: integer, minimum: 1, default: 1 }
+                position: { type: integer }
+                label: { type: string }
+                scheduledAt: { type: string, format: date-time }
+                bestOf: { type: integer }
+                streamUrl: { type: string, format: uri }
+                participants:
+                  type: array
+                  minItems: 2
+                  maxItems: 2
+                  items:
+                    type: object
+                    required: [entityType, entityId]
+                    properties:
+                      entityType: { type: string, enum: [user, team] }
+                      entityId: { type: integer }
+      responses:
+        '201': { description: Match créé }
+        '403': { description: Non propriétaire }
+        '409': { description: Position round/position déjà prise }
+        '422': { description: Participant non inscrit }
+
+  /tournaments/{id}/rankings:
+    get:
+      tags: [matches]
+      summary: Classement calculé d'un tournoi
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Classement (victoires=3, nul=1) }
+
+  /tournaments/{id}/results:
+    put:
+      tags: [matches]
+      summary: Publie les résultats officiels (podium + prix)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [results]
+              properties:
+                results:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      placement: { type: integer }
+                      entityType: { type: string, enum: [user, team] }
+                      entityId: { type: integer }
+                      points: { type: integer }
+                      prizeLabel: { type: string }
+      responses:
+        '200': { description: Résultats publiés }
+
+  /matches/{id}:
+    patch:
+      tags: [matches]
+      summary: Met à jour un match (statut live/void, horaire, stream)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Mis à jour }
+    delete:
+      tags: [matches]
+      summary: Supprime un match non complété/annulé
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Supprimé }
+
+  /matches/{id}/result:
+    post:
+      tags: [matches]
+      summary: Soumet le score d'un match (calcule W/L, classement)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scoreA, scoreB]
+              properties:
+                scoreA: { type: integer, minimum: 0 }
+                scoreB: { type: integer, minimum: 0 }
+      responses:
+        '200': { description: Résultat enregistré, participants notifiés }
+        '422': { description: Match invalide ou match nul hors round-robin }
+
+  /notifications:
+    get:
+      tags: [notifications]
+      summary: Notifications de l'utilisateur courant
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Liste + compteur non lus }
+
+  /notifications/{id}/read:
+    post:
+      tags: [notifications]
+      summary: Marque une notification comme lue
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Lue }
+
+  /notifications/read-all:
+    post:
+      tags: [notifications]
+      summary: Marque toutes les notifications comme lues
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Fait }
+
+  /reports:
+    post:
+      tags: [reports]
+      summary: Signale un contenu (auth optionnelle)
+      responses:
+        '201': { description: Signalement créé }
+
+  /organizer/application:
+    get:
+      tags: [organizer]
+      summary: Ma candidature organisateur courante
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Candidature courante ou null }
+
+  /organizer/apply:
+    post:
+      tags: [organizer]
+      summary: Candidate au rôle organisateur
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Candidature pending }
+        '409': { description: Candidature déjà en cours }
+
+  /admin/users:
+    get:
+      tags: [admin]
+      summary: Liste/recherche des utilisateurs (permission user.manage)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+      responses:
+        '200': { description: Utilisateurs paginés }
+        '403': { description: Permission requise }
+
+  /admin/users/{id}/status:
+    patch:
+      tags: [admin]
+      summary: Suspend/active/bannit un utilisateur
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Statut mis à jour }
+
+  /admin/users/{id}/roles:
+    put:
+      tags: [admin]
+      summary: Ajoute/retire des rôles
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Rôles mis à jour }
+
+  /admin/tournaments:
+    get:
+      tags: [admin]
+      summary: File de modération des tournois
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Tournois avec statut de modération }
+
+  /admin/tournaments/{id}/moderation:
+    post:
+      tags: [admin]
+      summary: Approuve/rejette/remet en modération un tournoi
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Modération mise à jour }
+
+  /admin/organizer-applications:
+    get:
+      tags: [admin]
+      summary: Candidatures organisateur
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Liste des candidatures }
+
+  /admin/organizer-applications/{id}/review:
+    post:
+      tags: [admin]
+      summary: Approuve (accorde le rôle organizer) ou rejette
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Candidature traitée }
+
+  /admin/reports:
+    get:
+      tags: [admin]
+      summary: Signalements
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, reviewing, resolved, dismissed] } }
+      responses:
+        '200': { description: Signalements }
+
+  /admin/reports/{id}:
+    patch:
+      tags: [admin]
+      summary: Change le statut d'un signalement (reviewing/resolved/dismissed)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Statut mis à jour }
+
+  /admin/audit-logs:
+    get:
+      tags: [admin]
+      summary: Journal d'audit
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+      responses:
+        '200': { description: Logs paginés }
+
+  /admin/analytics:
+    get:
+      tags: [admin]
+      summary: Agrégats de la plateforme
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Compteurs users/tournois/inscriptions/pass/signalements }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    TournamentInput:
+      type: object
+      required: [title, gameId, platformId, maxParticipants]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 160 }
+        gameId: { type: integer }
+        platformId: { type: integer }
+        subtitle: { type: string, maxLength: 300 }
+        description: { type: string, maxLength: 20000 }
+        format: { type: string, enum: [single_elimination, double_elimination, round_robin, group_stage, swiss] }
+        teamSize: { type: integer, minimum: 1, maximum: 10, default: 1 }
+        maxParticipants: { type: integer, minimum: 2 }
+        minParticipants: { type: integer, minimum: 2, default: 2 }
+        entryFeeCents: { type: integer, minimum: 0, default: 0 }
+        currency: { type: string, minLength: 3, maxLength: 3, default: XOF }
+        paymentsRequired: { type: boolean, default: false }
+        registrationOpensAt: { type: string, format: date-time, nullable: true }
+        registrationClosesAt: { type: string, format: date-time, nullable: true }
+        startsAt: { type: string, format: date-time, nullable: true }
+        endsAt: { type: string, format: date-time, nullable: true }
+        timezone: { type: string, default: Africa/Lagos }
+        venue: { type: string, maxLength: 200 }
+        streamUrl: { type: string, format: uri, nullable: true }
+        bannerUrl: { type: string, format: uri, nullable: true }
+        eligibility: { type: string, maxLength: 500 }
+        anticheatPolicy: { type: string, maxLength: 500 }
+        isFeatured: { type: boolean, default: false }
+        rules: { type: array, items: { type: string }, maxItems: 100 }
+        prizes:
+          type: array
+          items:
+            type: object
+            properties:
+              position: { type: integer }
+              label: { type: string }
+              amountCents: { type: integer }
+              currency: { type: string }
+        schedule:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              detail: { type: string }
+              startsAt: { type: string, format: date-time, nullable: true }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Trophy } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ErrorBox, Field, inputCls } from '../components/ui';
@@ -7,6 +7,9 @@ import { ErrorBox, Field, inputCls } from '../components/ui';
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const redirect = params.get('redirect');
+  const safeRedirect = redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/tableau-de-bord';
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -16,7 +19,7 @@ export default function Login() {
     setBusy(true); setError(null);
     try {
       await login(form.identifier, form.password);
-      navigate('/tableau-de-bord');
+      navigate(safeRedirect);
     } catch (err) { setError(err); } finally { setBusy(false); }
   }
 
@@ -30,7 +33,7 @@ export default function Login() {
         <p className="mt-1 text-sm text-slate-400">Retrouvez vos tournois et Player Pass</p>
       </div>
       <form onSubmit={submit} className="rounded-2xl border border-white/10 bg-arena-card/70 p-6 space-y-4">
-        {error && <ErrorBox error={error} />}
+        {Boolean(error) && <ErrorBox error={error} />}
         <Field label="Email ou pseudo">
           <input className={inputCls} required value={form.identifier}
             onChange={(e) => setForm({ ...form, identifier: e.target.value })} autoComplete="username" />

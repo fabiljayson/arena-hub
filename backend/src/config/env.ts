@@ -1,5 +1,12 @@
-import 'dotenv/config';
+import { config as loadEnv } from 'dotenv';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+
+// Charge d'abord le .env à la racine du monorepo, puis un éventuel .env local.
+const here = dirname(fileURLToPath(import.meta.url));
+loadEnv({ path: resolve(here, '../../../.env') });
+loadEnv();
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
