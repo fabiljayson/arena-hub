@@ -16,6 +16,7 @@ const STEPS = [
 
 export default function Landing() {
   const [featured, setFeatured] = useState<TournamentSummary[]>([]);
+  const [all, setAll] = useState<TournamentSummary[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [platforms, setPlatforms] = useState<Platform[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,11 +24,12 @@ export default function Landing() {
 
   useEffect(() => {
     Promise.all([
-      api<Paginated<TournamentSummary>>('/tournaments?featured=true&limit=6'),
+      api<Paginated<TournamentSummary>>('/tournaments?featured=true&limit=1'),
+      api<Paginated<TournamentSummary>>('/tournaments?limit=12'),
       api<Game[]>('/catalog/games'),
       api<Platform[]>('/catalog/platforms'),
-    ]).then(([t, g, p]) => {
-      setFeatured(t.items); setGames(g); setPlatforms(p);
+    ]).then(([f, t, g, p]) => {
+      setFeatured(f.items); setAll(t.items); setGames(g); setPlatforms(p);
     }).catch(setError).finally(() => setLoading(false));
   }, []);
 
@@ -174,8 +176,8 @@ export default function Landing() {
         <Reveal>
           <div className="flex items-center justify-between mb-7">
             <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">Tournois à la une</h2>
-              <p className="mt-1 text-sm text-slate-500">Sélectionnés par la communauté et les organisateurs</p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">Tous les tournois</h2>
+              <p className="mt-1 text-sm text-slate-500">{all.length > 0 ? `${all.length}${all.length >= 12 ? '+' : ''} compétition${all.length > 1 ? 's' : ''} ouvertes sur la plateforme` : 'Les prochaines compétitions'}</p>
             </div>
             <Link to="/tournois" className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-400 hover:text-indigo-300 transition-colors">
               Tout voir <ArrowRight size={15} />
@@ -186,15 +188,15 @@ export default function Landing() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
           </div>
-        ) : featured.length === 0 ? (
+        ) : all.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/15 py-16 text-center">
             <Swords size={32} className="mx-auto text-slate-600 mb-3" />
-            <p className="text-slate-300 font-semibold">Aucun tournoi à la une pour le moment</p>
+            <p className="text-slate-300 font-semibold">Aucun tournoi pour le moment</p>
             <p className="mt-1 text-sm text-slate-500">Les prochains événements arrivent bientôt.</p>
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {featured.slice(0, 6).map((t, i) => (
+            {all.map((t, i) => (
               <Reveal key={t.id} delay={(i % 3) as 0 | 1 | 2}>
                 <TournamentCard t={t} />
               </Reveal>
