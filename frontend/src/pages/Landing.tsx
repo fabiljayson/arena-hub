@@ -52,7 +52,6 @@ export default function Landing() {
               WebkitMaskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%)',
             }}
           />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-arena-bg to-transparent" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16 text-center">
@@ -65,9 +64,7 @@ export default function Landing() {
           <Reveal delay={1}>
             <h1 className="mt-7 font-display text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.05]">
               La scène des<br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-indigo-300 to-emerald-400">
-                compétitions
-              </span>
+              <span className="text-indigo-300">compétitions</span>
             </h1>
           </Reveal>
           <Reveal delay={2}>
@@ -105,7 +102,6 @@ export default function Landing() {
             >
               {/* halo décoratif */}
               <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-indigo-600/25 blur-[90px] group-hover:bg-indigo-500/35 transition-colors duration-500" aria-hidden="true" />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_left,rgba(99,102,241,0.18),transparent_55%)]" aria-hidden="true" />
               <GameArt slug={spotlight.gameSlug} name={spotlight.gameName} variant="banner"
                 className="absolute inset-y-0 right-0 w-full sm:w-3/5 opacity-30 sm:opacity-40 [mask-image:linear-gradient(to_right,transparent,black_35%)]"
                 imgClassName="object-cover object-right transition-transform duration-700 group-hover:scale-105" />
@@ -162,7 +158,7 @@ export default function Landing() {
                 <span className="absolute top-4 right-5 font-display text-4xl font-extrabold text-white/[0.06] select-none" aria-hidden="true">
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500/20 to-emerald-500/10 border border-indigo-500/20 flex items-center justify-center group-hover:border-indigo-400/40 transition-colors">
+                <div className="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center group-hover:border-indigo-400/40 transition-colors">
                   <s.icon size={20} className="text-indigo-400" />
                 </div>
                 <h3 className="mt-4 font-display font-bold text-white">{s.title}</h3>
@@ -206,7 +202,7 @@ export default function Landing() {
           </div>
         )}
         <Reveal>
-          <div className="mt-10 rounded-2xl border border-white/10 bg-gradient-to-r from-arena-card to-arena-elevated/40 p-6 sm:p-8 text-center">
+          <div className="mt-10 rounded-2xl border border-white/10 bg-arena-card p-6 sm:p-8 text-center">
             <p className="text-slate-300 text-sm sm:text-base">
               <span className="font-display font-extrabold text-white text-lg">{games.length}</span> jeux ·{' '}
               <span className="font-display font-extrabold text-white text-lg">{platforms.length}</span> plateformes ·{' '}

@@ -87,7 +87,7 @@ export function DashTabs<T extends string>({
   onChange: (id: T) => void;
   accent?: 'indigo' | 'gold';
 }) {
-  const bar = accent === 'gold' ? 'from-gold-500 to-amber-500' : 'from-indigo-500 to-emerald-500';
+  const bar = accent === 'gold' ? 'bg-gold-500' : 'bg-indigo-500';
   return (
     <div className="flex gap-1 border-b border-white/10 overflow-x-auto mb-6" role="tablist">
       {tabs.map((t) => (
@@ -98,7 +98,7 @@ export function DashTabs<T extends string>({
           {t.badge != null && t.badge > 0 && (
             <span className="ml-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-rose-500/90 text-white text-[10px] font-bold">{t.badge}</span>
           )}
-          {active === t.id && <span className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-gradient-to-r ${bar}`} />}
+          {active === t.id && <span className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full ${bar}`} />}
         </button>
       ))}
     </div>

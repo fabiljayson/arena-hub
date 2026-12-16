@@ -108,9 +108,9 @@ export default function TournamentDetail() {
       <Reveal>
         <div className="relative rounded-3xl border border-white/10 bg-arena-card/70 overflow-hidden">
           <GameArt slug={t.gameSlug} name={t.gameName} variant="banner" alt="" className="absolute inset-0 opacity-25" imgClassName="object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-arena-card via-arena-card/60 to-transparent" aria-hidden="true" />
+          <div className="absolute inset-0 bg-arena-card/75" aria-hidden="true" />
           <div className="absolute -top-28 -right-28 w-96 h-96 rounded-full bg-indigo-600/20 blur-[100px] pointer-events-none" aria-hidden="true" />
-          <div className="h-1.5 bg-gradient-to-r from-indigo-500 via-emerald-500 to-gold-500" />
+          <div className="h-1.5 bg-gold-500" />
           <div className="relative p-6 sm:p-10">
             <div className="flex flex-wrap items-center gap-2.5">
               <StatusBadge status={t.status} />
@@ -147,7 +147,7 @@ export default function TournamentDetail() {
               </div>
               <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-700 ${spotsPct >= 100 ? 'bg-rose-500' : spotsPct >= 80 ? 'bg-gold-500' : 'bg-gradient-to-r from-indigo-500 to-emerald-500'}`}
+                  className={`h-full rounded-full transition-all duration-700 ${spotsPct >= 100 ? 'bg-rose-500' : spotsPct >= 80 ? 'bg-gold-500' : 'bg-indigo-500'}`}
                   style={{ width: `${spotsPct}%` }}
                 />
               </div>
@@ -161,7 +161,7 @@ export default function TournamentDetail() {
         <div className="mt-6 rounded-2xl border border-white/10 bg-arena-card/70 p-6 sm:p-7">
           <h2 className="font-display font-bold text-white flex items-center gap-2"><Ticket size={18} className="text-indigo-400" /> Inscription</h2>
           {myReg ? (
-            <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 to-transparent p-5">
+            <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
               <p className="text-emerald-300 font-semibold text-sm">
                 Inscription {myReg.status === 'checked_in' ? 'validée — check-in effectué' : `confirmée (${myReg.status})`}
               </p>
@@ -221,7 +221,7 @@ export default function TournamentDetail() {
           <button key={tb.id} role="tab" aria-selected={tab === tb.id} onClick={() => setTab(tb.id)}
             className={`relative px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${tab === tb.id ? 'text-white' : 'text-slate-400 hover:text-slate-200'}`}>
             {tb.label}
-            {tab === tb.id && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500" />}
+            {tab === tb.id && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-indigo-500" />}
           </button>
         ))}
       </div>
@@ -245,7 +245,7 @@ export default function TournamentDetail() {
             <ol className="space-y-3">
               {t.rules.map((r, i) => (
                 <li key={i} className="rounded-xl border border-white/10 bg-arena-card/60 p-4 flex gap-3.5 card-hover">
-                  <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500/25 to-emerald-500/10 border border-indigo-500/25 text-indigo-300 font-bold text-sm flex items-center justify-center shrink-0">{i + 1}</span>
+                  <span className="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 font-bold text-sm flex items-center justify-center shrink-0">{i + 1}</span>
                   <p className="text-slate-300 whitespace-pre-line leading-relaxed">{r.content}</p>
                 </li>
               ))}

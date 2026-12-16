@@ -75,7 +75,7 @@ export function GameArt({ slug, name, variant = 'banner', alt, className = '', i
   if (!asset || failed) {
     return (
       <div
-        className={`relative overflow-hidden bg-gradient-to-br from-indigo-950/80 via-arena-bg to-arena-bg ${className}`}
+        className={`relative overflow-hidden bg-arena-card ${className}`}
         role="img" aria-label={label}
       >
         <div className="absolute -top-1/2 -right-1/4 w-3/4 aspect-square rounded-full bg-indigo-500/20 blur-3xl" aria-hidden="true" />

@@ -105,7 +105,7 @@ function PassTab() {
       {!data?.length ? <EmptyState title="Aucun Player Pass" hint="Vos passes apparaissent ici après chaque inscription confirmée." /> : (
         <div className="grid sm:grid-cols-2 gap-4">
           {data.map((p) => (
-            <div key={p.code} className="rounded-2xl border border-gold-500/25 bg-gradient-to-br from-arena-elevated to-arena-card p-5 card-hover relative overflow-hidden">
+            <div key={p.code} className="rounded-2xl border border-gold-500/25 bg-arena-elevated p-5 card-hover relative overflow-hidden">
               <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gold-500/10 blur-2xl" aria-hidden="true" />
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
