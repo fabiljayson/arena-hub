@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Trophy } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ErrorBox, Field, inputCls } from '../components/ui';
 
@@ -26,9 +25,7 @@ export default function Login() {
   return (
     <div className="max-w-md mx-auto px-4 py-16">
       <div className="text-center mb-8">
-        <div className="inline-flex w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 items-center justify-center mb-4">
-          <Trophy className="text-white" size={22} />
-        </div>
+        <img src="/logo.jpg" alt="Arena Hub" className="w-14 h-14 rounded-2xl object-cover mx-auto mb-4" />
         <h1 className="font-display text-2xl font-extrabold text-white">Connexion</h1>
         <p className="mt-1 text-sm text-slate-400">Retrouvez vos tournois et Player Pass</p>
       </div>

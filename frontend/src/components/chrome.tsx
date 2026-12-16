@@ -75,9 +75,7 @@ export function Navbar() {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-arena-bg/80 backdrop-blur-md">
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2 font-display font-extrabold text-white text-lg tracking-tight">
-          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center">
-            <Trophy size={16} className="text-white" />
-          </span>
+          <img src="/logo.jpg" alt="Arena Hub" className="w-8 h-8 rounded-lg object-cover" />
           ARENA<span className="text-indigo-400">HUB</span>
         </Link>
         <div className="hidden md:flex items-center gap-6 text-sm text-slate-300">
@@ -135,7 +133,10 @@ export function Footer() {
     <footer className="border-t border-white/10 mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid gap-8 md:grid-cols-3 text-sm">
         <div>
-          <p className="font-display font-extrabold text-white text-lg">ARENA<span className="text-indigo-400">HUB</span></p>
+          <p className="flex items-center gap-2 font-display font-extrabold text-white text-lg">
+            <img src="/logo.jpg" alt="" className="w-7 h-7 rounded-lg object-cover" />
+            ARENA<span className="text-indigo-400">HUB</span>
+          </p>
           <p className="mt-2 text-slate-400">La vitrine officielle des jeux concours et tournois esport.</p>
         </div>
         <div>
