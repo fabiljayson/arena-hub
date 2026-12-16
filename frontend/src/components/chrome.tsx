@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { Menu, X, Trophy, LayoutDashboard, LogOut, User } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { GameArt } from '../lib/gameAssets';
@@ -71,64 +71,92 @@ export function TournamentCard({ t }: { t: import('../types').TournamentSummary 
 export function Navbar() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   const links = [
     { to: '/tournois', label: 'Tournois' },
     { to: '/faq', label: 'FAQ' },
     { to: '/contact', label: 'Contact' },
   ];
+  const navCls = ({ isActive }: { isActive: boolean }) =>
+    `relative h-16 inline-flex items-center transition-colors ${isActive ? 'text-white' : 'text-slate-300 hover:text-white'}`;
+  const dashActive = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg transition-colors ${isActive ? 'text-white bg-white/10' : 'text-slate-200 hover:text-white hover:bg-white/5'}`;
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-arena-bg/80 backdrop-blur-md">
-      <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between" aria-label="Navigation principale">
         <Link to="/" className="flex items-center gap-2 font-display font-extrabold text-white text-lg tracking-tight">
           <img src="/logo.webp" alt="Arena Hub" className="w-8 h-8 rounded-lg object-cover" />
           ARENA<span className="text-indigo-400">HUB</span>
         </Link>
-        <div className="hidden md:flex items-center gap-6 text-sm text-slate-300">
+        <div className="hidden md:flex items-center gap-6 text-sm">
           {links.map((l) => (
-            <Link key={l.to} to={l.to} className="hover:text-white transition-colors">{l.label}</Link>
+            <NavLink key={l.to} to={l.to} className={navCls}>
+              {({ isActive }) => (
+                <>
+                  {l.label}
+                  {isActive && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-indigo-500" />}
+                </>
+              )}
+            </NavLink>
           ))}
         </div>
         <div className="hidden md:flex items-center gap-3">
           {user ? (
             <>
-              <Link to="/tableau-de-bord" className="flex items-center gap-2 text-sm text-slate-200 hover:text-white px-3 py-1.5 rounded-lg hover:bg-white/5">
+              <NavLink to="/tableau-de-bord" className={dashActive}>
                 <LayoutDashboard size={15} /> {user.displayName}
-              </Link>
-              <button onClick={logout} className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5" title="Déconnexion">
+              </NavLink>
+              <button onClick={logout} className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors" title="Déconnexion" aria-label="Déconnexion">
                 <LogOut size={16} />
               </button>
             </>
           ) : (
             <>
-              <Link to="/connexion" className="text-sm text-slate-300 hover:text-white px-3 py-1.5">Connexion</Link>
-              <Link to="/inscription" className="text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg transition-colors">
+              <NavLink to="/connexion" className="text-sm text-slate-300 hover:text-white px-3 py-1.5 transition-colors">Connexion</NavLink>
+              <Link to="/inscription" className="btn btn-primary btn-sm !px-4 !py-2">
                 Rejoindre
               </Link>
             </>
           )}
         </div>
-        <button className="md:hidden p-2 text-slate-300" onClick={() => setOpen(!open)} aria-label="Menu">
+        <button className="md:hidden p-2 text-slate-300" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </nav>
-      {open && (
-        <div className="md:hidden border-t border-white/10 bg-arena-bg px-4 py-3 space-y-2">
+      {/* Menu mobile : hauteur animée */}
+      <div className={`md:hidden overflow-hidden transition-[max-height] duration-300 ease-out ${open ? 'max-h-96' : 'max-h-0'}`}>
+        <div className="border-t border-white/10 bg-arena-bg px-4 py-3 space-y-1">
           {links.map((l) => (
-            <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="block py-2 text-slate-200">{l.label}</Link>
+            <NavLink key={l.to} to={l.to} onClick={() => setOpen(false)}
+              className={({ isActive }) => `block py-2 rounded-lg px-2 ${isActive ? 'text-white bg-white/5' : 'text-slate-200'}`}>
+              {l.label}
+            </NavLink>
           ))}
           {user ? (
             <>
-              <Link to="/tableau-de-bord" onClick={() => setOpen(false)} className="flex items-center gap-2 py-2 text-slate-200"><User size={15} /> {user.displayName}</Link>
-              <button onClick={() => { setOpen(false); logout(); }} className="flex items-center gap-2 py-2 text-rose-300 w-full text-left"><LogOut size={15} /> Déconnexion</button>
+              <NavLink to="/tableau-de-bord" onClick={() => setOpen(false)}
+                className="flex items-center gap-2 py-2 px-2 rounded-lg text-slate-200">
+                <User size={15} /> {user.displayName}
+              </NavLink>
+              <button onClick={() => { setOpen(false); logout(); }} className="flex items-center gap-2 py-2 px-2 text-rose-300 w-full text-left rounded-lg">
+                <LogOut size={15} /> Déconnexion
+              </button>
             </>
           ) : (
             <div className="flex gap-3 pt-2">
               <Link to="/connexion" onClick={() => setOpen(false)} className="flex-1 text-center py-2 border border-white/15 rounded-lg">Connexion</Link>
-              <Link to="/inscription" onClick={() => setOpen(false)} className="flex-1 text-center py-2 bg-indigo-600 rounded-lg font-semibold">Rejoindre</Link>
+              <Link to="/inscription" onClick={() => setOpen(false)} className="btn btn-primary flex-1 !py-2">Rejoindre</Link>
             </div>
           )}
         </div>
-      )}
+      </div>
     </header>
   );
 }

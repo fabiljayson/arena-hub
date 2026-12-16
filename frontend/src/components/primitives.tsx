@@ -78,29 +78,104 @@ export function Reveal({ children, delay = 0, className = '' }: { children: Reac
   );
 }
 
-// ── DashTabs (barre d'onglets animée) ───────────────────────────────
-export function DashTabs<T extends string>({
-  tabs, active, onChange, accent = 'indigo',
+// ── DashShell (navigation latérale des dashboards) ──────────────────
+// Sidebar verticale sur desktop, rangée de pilules scrollable sur mobile.
+export function DashShell<T extends string>({
+  tabs, active, onChange, accent = 'indigo', footer, children,
 }: {
   tabs: readonly { id: T; label: string; icon?: typeof CheckCircle2; badge?: number }[];
   active: T;
   onChange: (id: T) => void;
   accent?: 'indigo' | 'gold';
+  footer?: ReactNode;
+  children: ReactNode;
 }) {
-  const bar = accent === 'gold' ? 'bg-gold-500' : 'bg-indigo-500';
+  const accentText = accent === 'gold' ? 'text-gold-300' : 'text-indigo-300';
+  const accentBar = accent === 'gold' ? 'bg-gold-500' : 'bg-indigo-500';
+  const accentBg = accent === 'gold' ? 'bg-gold-500/10 border-gold-500/30' : 'bg-indigo-500/10 border-indigo-500/30';
+  const Badge = ({ n }: { n?: number }) =>
+    n != null && n > 0 ? (
+      <span className="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-rose-500/90 text-white text-[10px] font-bold">{n}</span>
+    ) : null;
+
   return (
-    <div className="flex gap-1 border-b border-white/10 overflow-x-auto mb-6" role="tablist">
-      {tabs.map((t) => (
-        <button key={t.id} role="tab" aria-selected={active === t.id} onClick={() => onChange(t.id)}
-          className={`relative flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${active === t.id ? 'text-white' : 'text-slate-400 hover:text-slate-200'}`}>
-          {t.icon && <t.icon size={14} />}
-          {t.label}
-          {t.badge != null && t.badge > 0 && (
-            <span className="ml-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-rose-500/90 text-white text-[10px] font-bold">{t.badge}</span>
-          )}
-          {active === t.id && <span className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full ${bar}`} />}
-        </button>
-      ))}
+    <div className="flex flex-col md:flex-row md:items-start gap-5">
+      {/* Mobile : pilules horizontales */}
+      <div className="md:hidden flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-1" role="tablist">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={active === t.id} onClick={() => onChange(t.id)}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+              active === t.id ? `${accentBg} ${accentText}` : 'border-white/10 text-slate-400 hover:text-slate-200 bg-white/[0.03]'
+            }`}>
+            {t.icon && <t.icon size={13} />}
+            {t.label}
+            {t.badge != null && t.badge > 0 && (
+              <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-rose-500/90 text-white text-[9px] font-bold">{t.badge}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* Desktop : sidebar */}
+      <nav className="hidden md:flex md:w-56 shrink-0 flex-col gap-1 rounded-2xl border border-white/10 bg-arena-card/50 p-2 backdrop-blur self-start md:sticky md:top-20" aria-label="Sections du tableau de bord">
+        {tabs.map((t) => {
+          const isActive = active === t.id;
+          return (
+            <button key={t.id} role="tab" aria-selected={isActive} onClick={() => onChange(t.id)}
+              className={`relative flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition-colors ${
+                isActive ? 'bg-white/[0.07] text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+              }`}>
+              {isActive && <span className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full ${accentBar}`} />}
+              {t.icon && <t.icon size={15} className={isActive ? accentText : ''} />}
+              <span className="truncate">{t.label}</span>
+              <Badge n={t.badge} />
+            </button>
+          );
+        })}
+        {footer && <div className="mt-2 border-t border-white/10 pt-2">{footer}</div>}
+      </nav>
+
+      <div className="flex-1 min-w-0">{children}</div>
+    </div>
+  );
+}
+
+// ── ConfirmDialog ───────────────────────────────────────────────────
+export function ConfirmDialog({
+  open, title, message, confirmLabel = 'Confirmer', cancelLabel = 'Annuler',
+  danger = false, busy = false, onConfirm, onCancel,
+}: {
+  open: boolean;
+  title: string;
+  message?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onCancel(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, busy, onCancel]);
+
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <button className="absolute inset-0 bg-arena-bg/70 backdrop-blur-sm" onClick={() => !busy && onCancel()} aria-label="Fermer" tabIndex={-1} />
+      <div className="page-enter relative w-full max-w-sm rounded-2xl border border-white/15 bg-arena-elevated p-6 shadow-2xl">
+        <h2 id="confirm-title" className="font-display font-bold text-white">{title}</h2>
+        {message && <p className="mt-2 text-sm text-slate-400 leading-relaxed">{message}</p>}
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
+          <Button variant={danger ? 'danger' : 'primary'} size="sm" onClick={onConfirm} disabled={busy}>
+            {busy ? '…' : confirmLabel}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -32,8 +32,11 @@ function Layout() {
   const { pathname } = useLocation();
   return (
     <div className="min-h-screen flex flex-col">
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-indigo-600 focus:text-white focus:text-sm focus:font-semibold">
+        Aller au contenu
+      </a>
       <Navbar />
-      <main className="flex-1">
+      <main id="contenu" tabIndex={-1} className="flex-1 outline-none">
         <div key={pathname} className="page-enter min-h-[50vh]">
           <Outlet />
         </div>

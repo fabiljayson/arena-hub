@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Plus, Trophy } from 'lucide-react';
+import { ArrowLeft, ClipboardList, LogOut, Plus, Swords, Trophy } from 'lucide-react';
 import { api, ApiRequestError } from '../../lib/api';
+import { useAuth } from '../../contexts/AuthContext';
 import type {
   Match, MatchParticipant, OrganizerRegistration, RankingEntry, TournamentDetail,
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
-import { Button, DashTabs, SkeletonTable, useToast, useBodyClass } from '../../components/primitives';
+import { Button, ConfirmDialog, DashShell, SkeletonTable, useToast, useBodyClass } from '../../components/primitives';
 
 function msg(e: unknown) {
   return e instanceof ApiRequestError ? e.apiError.message : 'Une erreur est survenue';
@@ -103,6 +104,8 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
   const [scores, setScores] = useState({ s1: '', s2: '' });
   const [form, setForm] = useState({ roundNumber: '1', label: '', bestOf: '1', scheduledAt: '', p1: '', p2: '' });
   const toast = useToast();
+  const [deletingMatch, setDeletingMatch] = useState<number | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const tid = tournament.id;
   const editable = ['registration_closed', 'check_in', 'in_progress'].includes(tournament.status);
@@ -156,10 +159,12 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
     } catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
-  async function removeMatch(matchId: number) {
-    if (!confirm('Supprimer ce match ?')) return;
-    try { await api(`/matches/${matchId}`, { method: 'DELETE' }); load(); }
+  async function confirmDeleteMatch() {
+    if (deletingMatch === null) return;
+    setDeleteBusy(true);
+    try { await api(`/matches/${deletingMatch}`, { method: 'DELETE' }); setDeletingMatch(null); load(); }
     catch (e) { toast('error', msg(e)); }
+    finally { setDeleteBusy(false); }
   }
 
   if (matches === null) return error ? <ErrorBox error={error} onRetry={load} /> : <SkeletonTable />;
@@ -249,7 +254,7 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
                   <>
                     {m.status === 'live' && <Button size="sm" variant="ghost" onClick={() => act(m.id, 'scheduled')}>Reprogrammer</Button>}
                     <Button size="sm" variant="ghost" className="!border-amber-500/40 !text-amber-300 hover:!bg-amber-500/10" onClick={() => act(m.id, 'void')}>Annuler (void)</Button>
-                    <button onClick={() => removeMatch(m.id)} className="text-xs text-rose-300 hover:text-rose-200 px-2 py-1 transition-colors">Supprimer</button>
+                    <button onClick={() => setDeletingMatch(m.id)} className="text-xs text-rose-300 hover:text-rose-200 px-2 py-1 transition-colors">Supprimer</button>
                   </>
                 )}
               </div>
@@ -275,8 +280,8 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
       {rankings.length > 0 && (
         <div>
           <h3 className="font-display font-bold text-white mb-3 flex items-center gap-2"><Trophy size={16} className="text-gold-400" /> Classement</h3>
-          <div className="rounded-xl border border-white/10 overflow-hidden">
-            <table className="w-full text-sm">
+          <div className="rounded-xl border border-white/10 overflow-x-auto">
+            <table className="w-full text-sm min-w-[560px]">
               <thead className="bg-white/5 text-slate-400 text-xs uppercase tracking-wide">
                 <tr><th className="text-left px-4 py-2.5">#</th><th className="text-left px-4 py-2.5">Participant</th><th className="text-left px-4 py-2.5">Pts</th><th className="text-left px-4 py-2.5">V</th><th className="text-left px-4 py-2.5">D</th></tr>
               </thead>
@@ -295,6 +300,13 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={deletingMatch !== null}
+        title="Supprimer le match ?"
+        message="Le match et son résultat éventuel seront définitivement supprimés."
+        confirmLabel="Supprimer" danger busy={deleteBusy}
+        onConfirm={confirmDeleteMatch} onCancel={() => setDeletingMatch(null)}
+      />
     </div>
   );
 }
@@ -327,8 +339,8 @@ function ResultsPanel({ tournament, regs }: { tournament: TournamentDetail; regs
   return (
     <div className="space-y-4">
       {tournament.results.length > 0 && (
-        <div className="rounded-xl border border-white/10 overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="rounded-xl border border-white/10 overflow-x-auto">
+          <table className="w-full text-sm min-w-[520px]">
             <thead className="bg-white/5 text-slate-400 text-xs uppercase"><tr><th className="text-left px-4 py-2">Rang</th><th className="text-left px-4 py-2">Participant</th><th className="text-left px-4 py-2">Pts</th><th className="text-left px-4 py-2">Prix</th></tr></thead>
             <tbody>
               {tournament.results.map((r) => (
@@ -378,6 +390,7 @@ function ResultsPanel({ tournament, regs }: { tournament: TournamentDetail; regs
 // ── Page ────────────────────────────────────────────────────────────
 export default function TournamentManage() {
   useBodyClass('bg-solid');
+  const { logout } = useAuth();
   const { id } = useParams<{ id: string }>();
   const tid = Number(id);
   const [t, setT] = useState<TournamentDetail | null>(null);
@@ -400,9 +413,9 @@ export default function TournamentManage() {
   if (!t) return <div className="max-w-5xl mx-auto px-4 py-16"><SkeletonTable rows={6} /></div>;
 
   const tabs = [
-    { id: 'inscriptions', label: `Inscriptions (${regs.length})` },
-    { id: 'matchs', label: 'Matchs & classements' },
-    { id: 'resultats', label: `Résultats (${t.results.length})` },
+    { id: 'inscriptions', label: `Inscriptions (${regs.length})`, icon: ClipboardList },
+    { id: 'matchs', label: 'Matchs & classements', icon: Swords },
+    { id: 'resultats', label: `Résultats (${t.results.length})`, icon: Trophy },
   ] as const;
 
   return (
@@ -413,12 +426,17 @@ export default function TournamentManage() {
       <PageHeader title={t.title} subtitle={`${t.gameName} · ${t.platformName}`}>
         <StatusBadge status={t.status} />
       </PageHeader>
-      <DashTabs tabs={tabs} active={tab} onChange={setTab} />
-      <div key={tab} className="page-enter">
-        {tab === 'inscriptions' && <RegistrationsPanel tournamentId={tid} status={t.status} />}
-        {tab === 'matchs' && <MatchesPanel tournament={t} regs={regs} />}
-        {tab === 'resultats' && <ResultsPanel tournament={t} regs={regs} />}
-      </div>
+      <DashShell tabs={tabs} active={tab} onChange={setTab} footer={(
+        <button onClick={logout} className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-rose-300 hover:bg-rose-500/[0.06] transition-colors w-full text-left">
+          <LogOut size={15} /> Déconnexion
+        </button>
+      )}>
+        <div key={tab} className="page-enter">
+          {tab === 'inscriptions' && <RegistrationsPanel tournamentId={tid} status={t.status} />}
+          {tab === 'matchs' && <MatchesPanel tournament={t} regs={regs} />}
+          {tab === 'resultats' && <ResultsPanel tournament={t} regs={regs} />}
+        </div>
+      </DashShell>
     </div>
   );
 }

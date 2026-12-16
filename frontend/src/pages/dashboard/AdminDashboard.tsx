@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiRequestError } from '../../lib/api';
+import { LogOut } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import type {
   AdminTournament, AdminUser, Analytics, AuditLog, OrgApplication, Paginated, Report,
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, inputCls, selectCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
-import { Button, DashTabs, SkeletonTable, StatCard, useToast, useBodyClass } from '../../components/primitives';
+import { Button, DashShell, SkeletonTable, StatCard, useToast, useBodyClass } from '../../components/primitives';
 import { GameArt } from '../../lib/gameAssets';
 
 function msg(e: unknown) {
@@ -339,19 +341,25 @@ const TABS = [
 
 export default function AdminDashboard() {
   useBodyClass('bg-solid');
+  const { logout } = useAuth();
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('overview');
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <PageHeader title="Administration" subtitle="Modération, utilisateurs et analytics plateforme." />
-      <DashTabs tabs={TABS} active={tab} onChange={setTab} accent="gold" />
-      <div key={tab} className="page-enter">
-        {tab === 'overview' && <OverviewTab />}
-        {tab === 'users' && <UsersTab />}
-        {tab === 'applications' && <ApplicationsTab />}
-        {tab === 'tournaments' && <TournamentsTab />}
-        {tab === 'reports' && <ReportsTab />}
-        {tab === 'audit' && <AuditTab />}
-      </div>
+      <DashShell tabs={TABS} active={tab} onChange={setTab} accent="gold" footer={(
+        <button onClick={logout} className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-rose-300 hover:bg-rose-500/[0.06] transition-colors w-full text-left">
+          <LogOut size={15} /> Déconnexion
+        </button>
+      )}>
+        <div key={tab} className="page-enter">
+          {tab === 'overview' && <OverviewTab />}
+          {tab === 'users' && <UsersTab />}
+          {tab === 'applications' && <ApplicationsTab />}
+          {tab === 'tournaments' && <TournamentsTab />}
+          {tab === 'reports' && <ReportsTab />}
+          {tab === 'audit' && <AuditTab />}
+        </div>
+      </DashShell>
     </div>
   );
 }

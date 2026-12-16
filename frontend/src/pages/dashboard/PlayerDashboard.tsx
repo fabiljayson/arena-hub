@@ -8,7 +8,7 @@ import type {
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
-import { Button, DashTabs, SkeletonTable, useToast, useBodyClass } from '../../components/primitives';
+import { Button, DashShell, SkeletonTable, useToast, useBodyClass } from '../../components/primitives';
 import { GameArt } from '../../lib/gameAssets';
 
 function useTab<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
@@ -369,28 +369,33 @@ export default function PlayerDashboard() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <PageHeader title={`Bonjour, ${user?.displayName ?? 'joueur'}`} subtitle="Votre espace joueur">
-        <div className="flex gap-2">
+      <PageHeader title={`Bonjour, ${user?.displayName ?? 'joueur'}`} subtitle="Votre espace joueur" />
+      <DashShell tabs={TABS} active={tab} onChange={setTab} footer={(
+        <div className="flex flex-col gap-1">
           {user?.roles.includes('organizer') && (
-            <Link to="/organisateur" className="text-sm font-semibold border border-indigo-500/40 text-indigo-300 px-4 py-2 rounded-lg hover:bg-indigo-500/10">Espace organisateur →</Link>
+            <Link to="/organisateur" className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/[0.04] transition-colors">
+              <ShieldCheck size={15} /> Espace organisateur
+            </Link>
           )}
           {user?.roles.includes('admin') && (
-            <Link to="/admin" className="text-sm font-semibold border border-gold-500/40 text-gold-300 px-4 py-2 rounded-lg hover:bg-gold-500/10">Administration →</Link>
+            <Link to="/admin" className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium text-gold-300/80 hover:text-gold-300 hover:bg-gold-500/[0.06] transition-colors">
+              <ShieldCheck size={15} /> Administration
+            </Link>
           )}
-          <button onClick={logout} className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-rose-300 px-3 py-2">
-            <LogOut size={14} /> Déconnexion
+          <button onClick={logout} className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-rose-300 hover:bg-rose-500/[0.06] transition-colors text-left">
+            <LogOut size={15} /> Déconnexion
           </button>
         </div>
-      </PageHeader>
-      <DashTabs tabs={TABS} active={tab} onChange={setTab} />
-      <div key={tab} className="page-enter">
-        {tab === 'inscriptions' && <RegistrationsTab />}
-        {tab === 'pass' && <PassTab />}
-        {tab === 'equipes' && <TeamsTab />}
-        {tab === 'invitations' && <InvitationsTab />}
-        {tab === 'notifications' && <NotificationsTab />}
-        {tab === 'profil' && <ProfileTab />}
-      </div>
+      )}>
+        <div key={tab} className="page-enter">
+          {tab === 'inscriptions' && <RegistrationsTab />}
+          {tab === 'pass' && <PassTab />}
+          {tab === 'equipes' && <TeamsTab />}
+          {tab === 'invitations' && <InvitationsTab />}
+          {tab === 'notifications' && <NotificationsTab />}
+          {tab === 'profil' && <ProfileTab />}
+        </div>
+      </DashShell>
     </div>
   );
 }
