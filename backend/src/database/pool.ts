@@ -38,3 +38,18 @@ export async function transaction<T>(fn: (conn: mysql.PoolConnection) => Promise
     conn.release();
   }
 }
+
+/** Requête typée sur une connexion de transaction. */
+export async function txQuery<T = Record<string, unknown>>(
+  conn: mysql.PoolConnection, sql: string, params: unknown[] = [],
+): Promise<T[]> {
+  const [rows] = await conn.query(sql, params);
+  return rows as T[];
+}
+
+export async function txQueryOne<T = Record<string, unknown>>(
+  conn: mysql.PoolConnection, sql: string, params: unknown[] = [],
+): Promise<T | null> {
+  const rows = await txQuery<T>(conn, sql, params);
+  return rows[0] ?? null;
+}

@@ -110,7 +110,7 @@ const mkTournament = async (t) => {
       registration_closes_at=VALUES(registration_closes_at), starts_at=VALUES(starts_at)`,
     [t.slug, t.organizer, t.game, t.platform, t.title, t.subtitle, t.description, t.format, t.teamSize,
      t.max, t.fee, t.currency || 'XOF', t.fee > 0 ? 1 : 0, t.status,
-     fmt(addDays(-10)), fmt(addDays(t.status === 'completed' ? -5 : t.status === 'draft' ? 5 : -1)),
+     fmt(addDays(-10)), fmt(addDays(t.status === 'completed' ? -5 : t.status === 'draft' ? 5 : Math.max(t.days - 1, 1), 12)),
      fmt(addDays(t.days)), fmt(addDays(t.days, 23)), 'Africa/Lagos',
      t.eligibility, t.anticheat, t.featured ? 1 : 0, 'approved']);
   const row = await one('SELECT id FROM tournaments WHERE slug=?', [t.slug]);

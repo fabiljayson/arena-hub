@@ -58,6 +58,18 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   }
 }
 
+/** Authentifie si un Bearer token est présent, sinon continue sans user. */
+export async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  const header = req.headers.authorization;
+  if (!header?.startsWith('Bearer ')) return next();
+  try {
+    await authenticate(req, _res, next);
+  } catch {
+    req.user = undefined;
+    next();
+  }
+}
+
 /** Exige au moins un des rôles donnés. */
 export function requireRole(...roles: string[]) {
   return (req: Request, _res: Response, next: NextFunction) => {
