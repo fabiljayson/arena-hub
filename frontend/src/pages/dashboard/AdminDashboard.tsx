@@ -3,8 +3,9 @@ import { api, ApiRequestError } from '../../lib/api';
 import type {
   AdminTournament, AdminUser, Analytics, AuditLog, OrgApplication, Paginated, Report,
 } from '../../types';
-import { PageHeader, Spinner, ErrorBox, EmptyState, inputCls } from '../../components/ui';
+import { PageHeader, ErrorBox, EmptyState, inputCls, selectCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
+import { Button, DashTabs, SkeletonTable, StatCard, useToast } from '../../components/primitives';
 
 function msg(e: unknown) {
   return e instanceof ApiRequestError ? e.apiError.message : 'Une erreur est survenue';
@@ -16,7 +17,7 @@ function OverviewTab() {
   const [error, setError] = useState<unknown>(null);
   useEffect(() => { api<Analytics>('/admin/analytics').then(setData).catch(setError); }, []);
   if (error) return <ErrorBox error={error} />;
-  if (!data) return <Spinner />;
+  if (!data) return <SkeletonTable />;
   const cards = [
     { label: 'Utilisateurs', value: data.users.total, sub: `${data.users.active} actifs · ${data.users.organizers} organisateurs` },
     { label: 'Inscriptions', value: data.registrations, sub: `${data.playerPasses} Player Pass` },
@@ -25,13 +26,7 @@ function OverviewTab() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        {cards.map((c) => (
-          <div key={c.label} className="rounded-xl border border-white/10 bg-arena-card/60 p-5">
-            <p className="text-xs uppercase tracking-wide text-slate-500">{c.label}</p>
-            <p className="mt-1 font-display text-3xl font-extrabold text-white">{c.value}</p>
-            <p className="mt-1 text-xs text-slate-400">{c.sub}</p>
-          </div>
-        ))}
+        {cards.map((c) => <StatCard key={c.label} label={c.label} value={c.value} sub={c.sub} />)}
       </div>
       <div className="rounded-xl border border-white/10 bg-arena-card/60 p-5">
         <p className="text-sm font-semibold text-white mb-3">Tournois par statut</p>
@@ -55,6 +50,7 @@ function UsersTab() {
   const [data, setData] = useState<Paginated<AdminUser> | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const toast = useToast();
 
   const load = useCallback(() => {
     const params = new URLSearchParams({ page: String(page), limit: '20' });
@@ -69,17 +65,17 @@ function UsersTab() {
 
   async function setUserStatus(id: number, s: string) {
     setBusy(id);
-    try { await api(`/admin/users/${id}/status`, { method: 'PATCH', body: { status: s } }); load(); }
-    catch (e) { alert(msg(e)); } finally { setBusy(null); }
+    try { await api(`/admin/users/${id}/status`, { method: 'PATCH', body: { status: s } }); toast('success', `Statut → ${s}`); load(); }
+    catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
   if (error) return <ErrorBox error={error} onRetry={load} />;
-  if (!data) return <Spinner />;
+  if (!data) return <SkeletonTable />;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
-        <input className={`${inputCls} max-w-xs`} placeholder="Rechercher (email, pseudo, nom)…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
-        <select className={inputCls} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+      <div className="flex flex-wrap gap-3 items-center rounded-2xl border border-white/10 bg-arena-card/50 backdrop-blur px-4 py-3">
+        <input className={`${inputCls} max-w-xs`} placeholder="Rechercher (email, pseudo, nom)…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label="Rechercher un utilisateur" />
+        <select className={selectCls} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Filtrer par statut">
           <option value="">Tous les statuts</option>
           {['pending', 'active', 'suspended', 'banned'].map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
@@ -130,6 +126,7 @@ function ApplicationsTab() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [notes, setNotes] = useState<Record<number, string>>({});
+  const toast = useToast();
 
   const load = useCallback(() => {
     api<OrgApplication[]>('/admin/organizer-applications').then(setItems).catch(setError);
@@ -138,12 +135,12 @@ function ApplicationsTab() {
 
   async function review(id: number, action: 'approve' | 'reject') {
     setBusy(id);
-    try { await api(`/admin/organizer-applications/${id}/review`, { method: 'POST', body: { action, note: notes[id] || undefined } }); load(); }
-    catch (e) { alert(msg(e)); } finally { setBusy(null); }
+    try { await api(`/admin/organizer-applications/${id}/review`, { method: 'POST', body: { action, note: notes[id] || undefined } }); toast('success', action === 'approve' ? 'Candidature approuvée.' : 'Candidature rejetée.'); load(); }
+    catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
   if (error) return <ErrorBox error={error} onRetry={load} />;
-  if (!items) return <Spinner />;
+  if (!items) return <SkeletonTable />;
   if (!items.length) return <EmptyState title="Aucune candidature" />;
   return (
     <div className="space-y-3">
@@ -160,10 +157,8 @@ function ApplicationsTab() {
           {a.status === 'pending' && (
             <div className="mt-3 flex flex-wrap gap-2 items-center">
               <input className={`${inputCls} max-w-xs`} placeholder="Note (optionnel)" value={notes[a.id] ?? ''} onChange={(e) => setNotes({ ...notes, [a.id]: e.target.value })} />
-              <button onClick={() => review(a.id, 'approve')} disabled={busy === a.id}
-                className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg disabled:opacity-50">Approuver</button>
-              <button onClick={() => review(a.id, 'reject')} disabled={busy === a.id}
-                className="text-xs font-semibold border border-rose-500/40 text-rose-300 px-3 py-1.5 rounded-lg disabled:opacity-50">Rejeter</button>
+              <Button size="sm" className="!bg-emerald-600 hover:!bg-emerald-500" onClick={() => review(a.id, 'approve')} disabled={busy === a.id}>Approuver</Button>
+              <Button variant="danger" size="sm" onClick={() => review(a.id, 'reject')} disabled={busy === a.id}>Rejeter</Button>
             </div>
           )}
         </div>
@@ -177,6 +172,7 @@ function TournamentsTab() {
   const [items, setItems] = useState<AdminTournament[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const toast = useToast();
 
   const load = useCallback(() => {
     api<AdminTournament[]>('/admin/tournaments').then(setItems).catch(setError);
@@ -186,12 +182,12 @@ function TournamentsTab() {
   async function moderate(id: number, action: 'approve' | 'reject' | 'reset') {
     const note = action === 'reject' ? prompt('Motif du rejet (optionnel)') ?? undefined : undefined;
     setBusy(id);
-    try { await api(`/admin/tournaments/${id}/moderation`, { method: 'POST', body: { action, note } }); load(); }
-    catch (e) { alert(msg(e)); } finally { setBusy(null); }
+    try { await api(`/admin/tournaments/${id}/moderation`, { method: 'POST', body: { action, note } }); toast('success', 'Modération mise à jour.'); load(); }
+    catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
   if (error) return <ErrorBox error={error} onRetry={load} />;
-  if (!items) return <Spinner />;
+  if (!items) return <SkeletonTable />;
   return (
     <div className="rounded-xl border border-white/10 overflow-x-auto">
       <table className="w-full text-sm min-w-[680px]">
@@ -239,6 +235,7 @@ function ReportsTab() {
   const [items, setItems] = useState<Report[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const toast = useToast();
 
   const load = useCallback(() => {
     api<Report[]>(`/admin/reports?status=${status}`).then(setItems).catch(setError);
@@ -248,15 +245,15 @@ function ReportsTab() {
   async function resolve(id: number, s: string) {
     const resolution = s === 'resolved' ? prompt('Résolution') ?? '' : undefined;
     setBusy(id);
-    try { await api(`/admin/reports/${id}`, { method: 'PATCH', body: { status: s, resolution } }); load(); }
-    catch (e) { alert(msg(e)); } finally { setBusy(null); }
+    try { await api(`/admin/reports/${id}`, { method: 'PATCH', body: { status: s, resolution } }); toast('success', 'Signalement mis à jour.'); load(); }
+    catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
   if (error) return <ErrorBox error={error} onRetry={load} />;
-  if (!items) return <Spinner />;
+  if (!items) return <SkeletonTable />;
   return (
     <div className="space-y-4">
-      <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value)}>
+      <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filtrer par statut">
         {['open', 'reviewing', 'resolved', 'dismissed'].map((s) => <option key={s} value={s}>{s}</option>)}
       </select>
       {!items.length ? <EmptyState title="Aucun signalement" /> : items.map((r) => (
@@ -294,7 +291,7 @@ function AuditTab() {
   }, [page]);
   useEffect(load, [load]);
   if (error) return <ErrorBox error={error} onRetry={load} />;
-  if (!items) return <Spinner />;
+  if (!items) return <SkeletonTable />;
   return (
     <div className="space-y-3">
       <div className="rounded-xl border border-white/10 overflow-x-auto">
@@ -339,20 +336,15 @@ export default function AdminDashboard() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <PageHeader title="Administration" subtitle="Modération, utilisateurs et analytics plateforme." />
-      <div className="flex gap-1 border-b border-white/10 overflow-x-auto mb-6">
-        {TABS.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)}
-            className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${tab === t.id ? 'border-gold-500 text-white' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
-            {t.label}
-          </button>
-        ))}
+      <DashTabs tabs={TABS} active={tab} onChange={setTab} accent="gold" />
+      <div key={tab} className="page-enter">
+        {tab === 'overview' && <OverviewTab />}
+        {tab === 'users' && <UsersTab />}
+        {tab === 'applications' && <ApplicationsTab />}
+        {tab === 'tournaments' && <TournamentsTab />}
+        {tab === 'reports' && <ReportsTab />}
+        {tab === 'audit' && <AuditTab />}
       </div>
-      {tab === 'overview' && <OverviewTab />}
-      {tab === 'users' && <UsersTab />}
-      {tab === 'applications' && <ApplicationsTab />}
-      {tab === 'tournaments' && <TournamentsTab />}
-      {tab === 'reports' && <ReportsTab />}
-      {tab === 'audit' && <AuditTab />}
     </div>
   );
 }

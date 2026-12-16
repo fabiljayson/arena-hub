@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { Plus, Settings2, Trash2 } from 'lucide-react';
 import { api, ApiRequestError } from '../../lib/api';
 import type { OrgApplication, TournamentDetail, TournamentSummary } from '../../types';
-import { PageHeader, Spinner, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
+import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
+import { Button, SkeletonTable, useToast } from '../../components/primitives';
 import { TournamentForm, detailToForm, type TournamentFormValue } from '../../components/TournamentForm';
 
 interface MineItem extends TournamentSummary {
@@ -45,10 +46,10 @@ function ApplyCard() {
     } catch (err) { setError(err); } finally { setBusy(false); }
   }
 
-  if (app === undefined) return <Spinner />;
+  if (app === undefined) return <SkeletonTable />;
   if (app) {
     return (
-      <div className="rounded-xl border border-white/10 bg-arena-card/60 p-5">
+      <div className="rounded-2xl border border-white/10 bg-arena-card/60 p-5 card-hover">
         <p className="font-semibold text-white">Candidature organisateur — {app.orgName}</p>
         <p className="mt-1 text-sm text-slate-400">Statut : <span className="font-semibold text-indigo-300">{app.status}</span>
           {app.reviewNote ? ` — ${app.reviewNote}` : ''}</p>
@@ -56,7 +57,7 @@ function ApplyCard() {
     );
   }
   return (
-    <form onSubmit={submit} className="rounded-xl border border-white/10 bg-arena-card/60 p-5 space-y-4 max-w-xl">
+    <form onSubmit={submit} className="rounded-2xl border border-white/10 bg-arena-card/60 p-5 card-hover space-y-4 max-w-xl">
       <div>
         <p className="font-semibold text-white">Devenir organisateur</p>
         <p className="text-sm text-slate-400 mt-1">Soumettez une candidature — notre équipe l'examine sous 48–72h.</p>
@@ -64,9 +65,9 @@ function ApplyCard() {
       {Boolean(error) && <ErrorBox error={error} />}
       <Field label="Nom de l'organisation"><input className={inputCls} required minLength={2} value={form.orgName} onChange={(e) => setForm({ ...form, orgName: e.target.value })} /></Field>
       <Field label="Description"><textarea className={`${inputCls} min-h-20`} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
-      <button disabled={busy} className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold px-5 py-2.5 rounded-lg">
+      <Button type="submit" disabled={busy} className="!bg-indigo-600 hover:!bg-indigo-500">
         {busy ? 'Envoi…' : 'Soumettre la candidature'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -78,7 +79,7 @@ export default function OrganizerDashboard() {
   const [editId, setEditId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState<TournamentFormValue | null>(null);
   const [editLoading, setEditLoading] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
 
   const load = useCallback(() => {
     api<MineItem[]>('/tournaments/mine/list').then(setItems).catch(setError);
@@ -86,18 +87,17 @@ export default function OrganizerDashboard() {
   useEffect(load, [load]);
 
   async function transition(t: MineItem, status: string) {
-    setNotice(null);
     try {
       await api(`/tournaments/${t.id}/status`, { method: 'POST', body: { status } });
-      setNotice(`« ${t.title} » → ${status}`);
+      toast('success', `« ${t.title} » → ${status}`);
       load();
-    } catch (e) { setNotice(msg(e)); }
+    } catch (e) { toast('error', msg(e)); }
   }
 
   async function remove(t: MineItem) {
     if (!confirm(`Supprimer « ${t.title} » ?`)) return;
-    try { await api(`/tournaments/${t.id}`, { method: 'DELETE' }); load(); }
-    catch (e) { setNotice(msg(e)); }
+    try { await api(`/tournaments/${t.id}`, { method: 'DELETE' }); toast('success', 'Tournoi supprimé.'); load(); }
+    catch (e) { toast('error', msg(e)); }
   }
 
   async function startEdit(id: number) {
@@ -105,7 +105,7 @@ export default function OrganizerDashboard() {
     try {
       const detail = await api<TournamentDetail>(`/tournaments/${id}/manage`);
       setEditForm(detailToForm(detail));
-    } catch (e) { setNotice(msg(e)); setMode('list'); }
+    } catch (e) { toast('error', msg(e)); setMode('list'); }
     finally { setEditLoading(false); }
   }
 
@@ -123,7 +123,7 @@ export default function OrganizerDashboard() {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <PageHeader title="Modifier la compétition" subtitle="Modifications impossibles une fois le tournoi lancé." />
-        {editLoading || !editForm ? <Spinner /> : (
+        {editLoading || !editForm ? <SkeletonTable /> : (
           <div className="rounded-2xl border border-white/10 bg-arena-card/60 p-6">
             <TournamentForm initial={editForm} tournamentId={editId ?? undefined}
               onSaved={() => { setMode('list'); load(); }} onCancel={() => setMode('list')} />
@@ -136,19 +136,18 @@ export default function OrganizerDashboard() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <PageHeader title="Espace organisateur" subtitle="Gérez vos compétitions de bout en bout.">
-        <button onClick={() => setMode('create')} className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2.5 rounded-lg text-sm">
+        <Button onClick={() => setMode('create')}>
           <Plus size={16} /> Nouvelle compétition
-        </button>
+        </Button>
       </PageHeader>
-      {notice && <p className="mb-4 text-sm text-indigo-300">{notice}</p>}
-      {items === null ? (error ? <ErrorBox error={error} onRetry={load} /> : <Spinner />) : items.length === 0 ? (
+      {items === null ? (error ? <ErrorBox error={error} onRetry={load} /> : <SkeletonTable />) : items.length === 0 ? (
         <EmptyState title="Aucun tournoi" hint="Créez votre première compétition pour commencer.">
           <ApplyCard />
         </EmptyState>
       ) : (
         <div className="space-y-3">
           {items.map((t) => (
-            <div key={t.id} className="rounded-xl border border-white/10 bg-arena-card/60 p-5">
+            <div key={t.id} className="rounded-2xl border border-white/10 bg-arena-card/60 p-5 card-hover">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                   <Link to={`/organisateur/tournois/${t.id}`} className="font-semibold text-white hover:text-indigo-200">

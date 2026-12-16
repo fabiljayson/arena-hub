@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Users } from 'lucide-react';
 import { api } from '../lib/api';
-import { ErrorBox, Spinner } from '../components/ui';
+import { ErrorBox } from '../components/ui';
+import { Button } from '../components/primitives';
+import { AuthShell } from '../components/AuthShell';
 import { useAuth } from '../contexts/AuthContext';
 
 interface Preview {
@@ -43,67 +46,77 @@ export default function TeamInvite() {
     } catch (e) { setError(e); } finally { setBusy(false); }
   }
 
-  if (loading) return <div className="py-20"><Spinner /></div>;
+  if (loading) {
+    return (
+      <AuthShell title="Invitation d'équipe">
+        <div className="flex justify-center py-8">
+          <div className="h-10 w-10 rounded-full border-2 border-indigo-500/30 border-t-indigo-500 animate-spin" aria-label="Chargement" />
+        </div>
+      </AuthShell>
+    );
+  }
 
   return (
-    <div className="max-w-md mx-auto px-4 py-16">
-      <div className="rounded-2xl border border-white/10 bg-arena-card/70 p-8 text-center">
-        {!user ? (
-          <>
-            <h1 className="font-display text-2xl font-extrabold text-white">Invitation d'équipe</h1>
-            <p className="mt-2 text-sm text-slate-400">Connectez-vous pour répondre à cette invitation.</p>
-            <Link to={`/connexion?redirect=${encodeURIComponent(`/teams/invite?token=${token}`)}`}
-              className="mt-6 inline-block bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
-              Se connecter
-            </Link>
-          </>
-        ) : done ? (
-          <>
-            <h1 className="font-display text-2xl font-extrabold text-white">
-              {done === 'accepted' ? 'Invitation acceptée' : 'Invitation refusée'}
-            </h1>
-            <p className="mt-2 text-sm text-slate-400">
-              {done === 'accepted' ? `Vous avez rejoint ${preview?.team.name ?? 'l\'équipe'}.` : 'Aucun changement effectué.'}
-            </p>
-            <button onClick={() => navigate('/tableau-de-bord')} className="mt-6 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
-              Tableau de bord
-            </button>
-          </>
-        ) : error && !preview ? (
-          <>
-            <h1 className="font-display text-2xl font-extrabold text-white">Invitation introuvable</h1>
-            <div className="mt-4 text-left"><ErrorBox error={error} /></div>
-          </>
-        ) : !preview ? (
-          <Spinner />
-        ) : (
-          <>
-            <h1 className="font-display text-2xl font-extrabold text-white">Invitation d'équipe</h1>
-            <p className="mt-3 text-slate-300">
-              <span className="font-semibold text-white">{preview.team.name}</span>
-              <span className="ml-2 text-indigo-400 font-mono text-sm">[{preview.team.tag}]</span>
-            </p>
-            {preview.inviteeEmail && (
-              <p className="mt-1 text-xs text-slate-500">Envoyée à {preview.inviteeEmail}</p>
-            )}
-            {preview.status !== 'pending' ? (
-              <p className="mt-6 text-sm text-amber-300">Cette invitation est {STATUS_LABELS[preview.status]?.toLowerCase() ?? preview.status}.</p>
-            ) : (
-              <div className="mt-6 flex gap-3">
-                <button onClick={() => respond(true)} disabled={busy}
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition-colors">
-                  Rejoindre
-                </button>
-                <button onClick={() => respond(false)} disabled={busy}
-                  className="flex-1 border border-white/15 hover:bg-white/5 disabled:opacity-50 text-slate-200 font-semibold py-3 rounded-xl transition-colors">
-                  Refuser
-                </button>
-              </div>
-            )}
-            {Boolean(error) && <div className="mt-4 text-left"><ErrorBox error={error} /></div>}
-          </>
-        )}
-      </div>
-    </div>
+    <AuthShell title="Invitation d'équipe" subtitle="Rejoignez une équipe ARENA HUB">
+      {!user ? (
+        <div className="text-center space-y-4">
+          <Users className="mx-auto text-indigo-400" size={36} />
+          <p className="text-sm text-slate-400">Connectez-vous pour répondre à cette invitation.</p>
+          <Button className="w-full" onClick={() => navigate(`/connexion?redirect=${encodeURIComponent(`/teams/invite?token=${token}`)}`)}>
+            Se connecter
+          </Button>
+        </div>
+      ) : done ? (
+        <div className="text-center space-y-4">
+          <div className={`mx-auto w-14 h-14 rounded-2xl flex items-center justify-center ${done === 'accepted' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/5 text-slate-400'}`}>
+            <Users size={26} />
+          </div>
+          <h2 className="font-display text-xl font-extrabold text-white">
+            {done === 'accepted' ? 'Invitation acceptée' : 'Invitation refusée'}
+          </h2>
+          <p className="text-sm text-slate-400">
+            {done === 'accepted' ? `Vous avez rejoint ${preview?.team.name ?? 'l\'équipe'}.` : 'Aucun changement effectué.'}
+          </p>
+          <Button className="w-full" onClick={() => navigate('/tableau-de-bord')}>
+            Tableau de bord
+          </Button>
+        </div>
+      ) : error && !preview ? (
+        <div>
+          <h2 className="font-display text-xl font-extrabold text-white mb-4">Invitation introuvable</h2>
+          <ErrorBox error={error} />
+        </div>
+      ) : !preview ? (
+        <div className="flex justify-center py-8">
+          <div className="h-10 w-10 rounded-full border-2 border-indigo-500/30 border-t-indigo-500 animate-spin" aria-label="Chargement" />
+        </div>
+      ) : (
+        <div className="text-center">
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+            <Users size={26} />
+          </div>
+          <p className="mt-4 text-slate-300">
+            <span className="font-semibold text-white">{preview.team.name}</span>
+            <span className="ml-2 text-indigo-400 font-mono text-sm">[{preview.team.tag}]</span>
+          </p>
+          {preview.inviteeEmail && (
+            <p className="mt-1 text-xs text-slate-500">Envoyée à {preview.inviteeEmail}</p>
+          )}
+          {preview.status !== 'pending' ? (
+            <p className="mt-6 text-sm text-amber-300">Cette invitation est {STATUS_LABELS[preview.status]?.toLowerCase() ?? preview.status}.</p>
+          ) : (
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <Button variant="primary" className="!bg-emerald-600 hover:!bg-emerald-500" disabled={busy} onClick={() => respond(true)}>
+                Rejoindre
+              </Button>
+              <Button variant="ghost" disabled={busy} onClick={() => respond(false)}>
+                Refuser
+              </Button>
+            </div>
+          )}
+          {Boolean(error) && <div className="mt-4 text-left"><ErrorBox error={error} /></div>}
+        </div>
+      )}
+    </AuthShell>
   );
 }

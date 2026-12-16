@@ -5,8 +5,9 @@ import { api, ApiRequestError } from '../../lib/api';
 import type {
   Match, MatchParticipant, OrganizerRegistration, RankingEntry, TournamentDetail,
 } from '../../types';
-import { PageHeader, Spinner, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
+import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
+import { Button, DashTabs, SkeletonTable, useToast } from '../../components/primitives';
 
 function msg(e: unknown) {
   return e instanceof ApiRequestError ? e.apiError.message : 'Une erreur est survenue';
@@ -22,8 +23,8 @@ function partLabel(p: MatchParticipant) {
 function RegistrationsPanel({ tournamentId, status }: { tournamentId: number; status: string }) {
   const [regs, setRegs] = useState<OrganizerRegistration[] | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const toast = useToast();
 
   const load = useCallback(() => {
     api<OrganizerRegistration[]>(`/organizer/tournaments/${tournamentId}/registrations`)
@@ -32,25 +33,24 @@ function RegistrationsPanel({ tournamentId, status }: { tournamentId: number; st
   useEffect(load, [load]);
 
   async function checkIn(regId: number) {
-    setBusy(regId); setNotice(null);
-    try { await api(`/organizer/registrations/${regId}/check-in`, { method: 'POST' }); setNotice('Check-in enregistré.'); load(); }
-    catch (e) { setNotice(msg(e)); } finally { setBusy(null); }
+    setBusy(regId);
+    try { await api(`/organizer/registrations/${regId}/check-in`, { method: 'POST' }); toast('success', 'Check-in enregistré.'); load(); }
+    catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
   async function setStatus(regId: number, s: string) {
-    setBusy(regId); setNotice(null);
+    setBusy(regId);
     try { await api(`/organizer/registrations/${regId}/status`, { method: 'PATCH', body: { status: s } }); load(); }
-    catch (e) { setNotice(msg(e)); } finally { setBusy(null); }
+    catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
-  if (regs === null) return error ? <ErrorBox error={error} onRetry={load} /> : <Spinner />;
+  if (regs === null) return error ? <ErrorBox error={error} onRetry={load} /> : <SkeletonTable />;
   const active = regs.filter((r) => !['cancelled', 'rejected'].includes(r.status));
   if (!active.length) return <EmptyState title="Aucun inscrit" />;
   const canCheckIn = ['check_in', 'in_progress'].includes(status);
 
   return (
     <div className="space-y-3">
-      {notice && <p className="text-sm text-emerald-300">{notice}</p>}
       <div className="rounded-xl border border-white/10 overflow-x-auto">
         <table className="w-full text-sm min-w-[640px]">
           <thead className="bg-white/5 text-slate-400 text-xs uppercase tracking-wide">
@@ -74,8 +74,7 @@ function RegistrationsPanel({ tournamentId, status }: { tournamentId: number; st
                 <td className="px-4 py-3">
                   <div className="flex gap-2">
                     {canCheckIn && r.status === 'registered' && (
-                      <button onClick={() => checkIn(r.id)} disabled={busy === r.id}
-                        className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded disabled:opacity-50">Check-in</button>
+                      <Button size="sm" className="!bg-emerald-600 hover:!bg-emerald-500" onClick={() => checkIn(r.id)} disabled={busy === r.id}>Check-in</Button>
                     )}
                     <select value={r.status} disabled={busy === r.id}
                       onChange={(e) => setStatus(r.id, e.target.value)}
@@ -98,12 +97,12 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
   const [matches, setMatches] = useState<Match[] | null>(null);
   const [rankings, setRankings] = useState<RankingEntry[]>([]);
   const [error, setError] = useState<unknown>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState<number | null>(null);
   const [resultFor, setResultFor] = useState<number | null>(null);
   const [scores, setScores] = useState({ s1: '', s2: '' });
   const [form, setForm] = useState({ roundNumber: '1', label: '', bestOf: '1', scheduledAt: '', p1: '', p2: '' });
+  const toast = useToast();
 
   const tid = tournament.id;
   const editable = ['registration_closed', 'check_in', 'in_progress'].includes(tournament.status);
@@ -122,9 +121,9 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
     `${r.teamName ? `${r.teamName} (${r.teamTag})` : r.displayName} — ${r.kind === 'team' ? 'équipe' : 'solo'}`;
 
   async function createMatch(e: React.FormEvent) {
-    e.preventDefault(); setNotice(null);
+    e.preventDefault();
     const [a, b] = [form.p1, form.p2];
-    if (!a || !b || a === b) { setNotice('Choisissez deux participants différents.'); return; }
+    if (!a || !b || a === b) { toast('error', 'Choisissez deux participants différents.'); return; }
     const parse = (v: string) => {
       const [type, id] = v.split(':');
       return { side: 0 as 1 | 2, participantType: type as 'user' | 'team', ...(type === 'user' ? { userId: Number(id) } : { teamId: Number(id) }) };
@@ -139,41 +138,40 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
           participants: [{ ...parse(a), side: 1 }, { ...parse(b), side: 2 }],
         },
       });
-      setShowForm(false); setForm({ ...form, p1: '', p2: '', label: '' }); setNotice('Match créé.'); load();
-    } catch (err) { setNotice(msg(err)); }
+      setShowForm(false); setForm({ ...form, p1: '', p2: '', label: '' }); toast('success', 'Match créé.'); load();
+    } catch (err) { toast('error', msg(err)); }
   }
 
   async function act(matchId: number, action: 'live' | 'void' | 'scheduled') {
-    setBusy(matchId); setNotice(null);
+    setBusy(matchId);
     try { await api(`/matches/${matchId}`, { method: 'PATCH', body: { status: action } }); load(); }
-    catch (e) { setNotice(msg(e)); } finally { setBusy(null); }
+    catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
   async function submitResult(matchId: number) {
-    setBusy(matchId); setNotice(null);
+    setBusy(matchId);
     try {
       await api(`/matches/${matchId}/result`, { method: 'POST', body: { scoreSide1: Number(scores.s1), scoreSide2: Number(scores.s2) } });
-      setResultFor(null); setScores({ s1: '', s2: '' }); setNotice('Résultat enregistré.'); load();
-    } catch (e) { setNotice(msg(e)); } finally { setBusy(null); }
+      setResultFor(null); setScores({ s1: '', s2: '' }); toast('success', 'Résultat enregistré.'); load();
+    } catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
   async function removeMatch(matchId: number) {
     if (!confirm('Supprimer ce match ?')) return;
     try { await api(`/matches/${matchId}`, { method: 'DELETE' }); load(); }
-    catch (e) { setNotice(msg(e)); }
+    catch (e) { toast('error', msg(e)); }
   }
 
-  if (matches === null) return error ? <ErrorBox error={error} onRetry={load} /> : <Spinner />;
+  if (matches === null) return error ? <ErrorBox error={error} onRetry={load} /> : <SkeletonTable />;
 
   return (
     <div className="space-y-6">
-      {notice && <p className="text-sm text-indigo-300">{notice}</p>}
       <div className="flex items-center justify-between">
         <h3 className="font-display font-bold text-white">Matchs ({matches.length})</h3>
         {editable && (
-          <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg">
-            <Plus size={13} /> Ajouter un match
-          </button>
+          <Button size="sm" variant={showForm ? 'ghost' : 'primary'} onClick={() => setShowForm(!showForm)}>
+            <Plus size={13} /> {showForm ? 'Fermer' : 'Ajouter un match'}
+          </Button>
         )}
       </div>
 
@@ -204,7 +202,7 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
             </select>
           </Field>
           <div className="sm:col-span-3">
-            <button className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2 rounded-lg">Créer le match</button>
+            <Button type="submit" size="md">Créer le match</Button>
           </div>
         </form>
       )}
@@ -239,17 +237,19 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {editable && m.status === 'scheduled' && (
-                  <button onClick={() => act(m.id, 'live')} disabled={busy === m.id} className="text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded disabled:opacity-50">Passer en live</button>
+                  <Button size="sm" onClick={() => act(m.id, 'live')} disabled={busy === m.id}>Passer en live</Button>
                 )}
                 {canResult && ['scheduled', 'live'].includes(m.status) && (
-                  <button onClick={() => { setResultFor(resultFor === m.id ? null : m.id); setScores({ s1: '', s2: '' }); }}
-                    className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded">Saisir résultat</button>
+                  <Button size="sm" variant="ghost" className="!border-emerald-500/40 !text-emerald-300 hover:!bg-emerald-500/10"
+                    onClick={() => { setResultFor(resultFor === m.id ? null : m.id); setScores({ s1: '', s2: '' }); }}>
+                    Saisir résultat
+                  </Button>
                 )}
                 {editable && m.status !== 'completed' && m.status !== 'void' && (
                   <>
-                    {m.status === 'live' && <button onClick={() => act(m.id, 'scheduled')} className="text-xs border border-white/15 px-2.5 py-1 rounded">Reprogrammer</button>}
-                    <button onClick={() => act(m.id, 'void')} className="text-xs border border-amber-500/40 text-amber-300 px-2.5 py-1 rounded">Annuler (void)</button>
-                    <button onClick={() => removeMatch(m.id)} className="text-xs text-rose-300 px-2 py-1">Supprimer</button>
+                    {m.status === 'live' && <Button size="sm" variant="ghost" onClick={() => act(m.id, 'scheduled')}>Reprogrammer</Button>}
+                    <Button size="sm" variant="ghost" className="!border-amber-500/40 !text-amber-300 hover:!bg-amber-500/10" onClick={() => act(m.id, 'void')}>Annuler (void)</Button>
+                    <button onClick={() => removeMatch(m.id)} className="text-xs text-rose-300 hover:text-rose-200 px-2 py-1 transition-colors">Supprimer</button>
                   </>
                 )}
               </div>
@@ -262,8 +262,9 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
                   <Field label="Score côté 2">
                     <input className={`${inputCls} w-20`} type="number" min={0} value={scores.s2} onChange={(e) => setScores({ ...scores, s2: e.target.value })} />
                   </Field>
-                  <button onClick={() => submitResult(m.id)} disabled={busy === m.id || scores.s1 === '' || scores.s2 === ''}
-                    className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 rounded-lg">Valider</button>
+                  <Button size="sm" className="!bg-emerald-600 hover:!bg-emerald-500" onClick={() => submitResult(m.id)} disabled={busy === m.id || scores.s1 === '' || scores.s2 === ''}>
+                    Valider
+                  </Button>
                 </div>
               )}
             </div>
@@ -301,8 +302,8 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
 // ── Résultats officiels ─────────────────────────────────────────────
 function ResultsPanel({ tournament, regs }: { tournament: TournamentDetail; regs: OrganizerRegistration[] }) {
   const [rows, setRows] = useState<{ placement: string; entity: string; points: string; prize: string }[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
   const editable = ['in_progress', 'completed'].includes(tournament.status);
   const entities = regs.filter((r) => ['registered', 'checked_in'].includes(r.status));
 
@@ -312,20 +313,19 @@ function ResultsPanel({ tournament, regs }: { tournament: TournamentDetail; regs
   }
 
   async function publish() {
-    setBusy(true); setNotice(null);
+    setBusy(true);
     try {
       const results = rows.filter((r) => r.entity).map((r) => {
         const [type, id] = r.entity.split(':');
         return { placement: Number(r.placement), entityType: type as 'user' | 'team', entityId: Number(id), points: Number(r.points), prizeLabel: r.prize || undefined };
       });
       await api(`/tournaments/${tournament.id}/results`, { method: 'PUT', body: { results } });
-      setNotice(`${results.length} résultat(s) publié(s).`);
-    } catch (e) { setNotice(msg(e)); } finally { setBusy(false); }
+      toast('success', `${results.length} résultat(s) publié(s).`);
+    } catch (e) { toast('error', msg(e)); } finally { setBusy(false); }
   }
 
   return (
     <div className="space-y-4">
-      {notice && <p className="text-sm text-indigo-300">{notice}</p>}
       {tournament.results.length > 0 && (
         <div className="rounded-xl border border-white/10 overflow-hidden">
           <table className="w-full text-sm">
@@ -362,11 +362,10 @@ function ResultsPanel({ tournament, regs }: { tournament: TournamentDetail; regs
             </div>
           ))}
           <div className="flex gap-3">
-            <button onClick={addRow} className="text-sm border border-white/15 px-4 py-2 rounded-lg hover:bg-white/5">+ Ligne</button>
-            <button onClick={publish} disabled={busy || !rows.some((r) => r.entity)}
-              className="bg-gold-500 hover:bg-gold-400 disabled:opacity-50 text-arena-bg font-bold px-5 py-2 rounded-lg">
+            <Button variant="ghost" size="sm" onClick={addRow}>+ Ligne</Button>
+            <Button size="sm" className="!bg-gold-500 hover:!bg-gold-400 !text-arena-bg !font-bold" onClick={publish} disabled={busy || !rows.some((r) => r.entity)}>
               {busy ? 'Publication…' : 'Publier les résultats'}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -397,7 +396,7 @@ export default function TournamentManage() {
   useEffect(load, [load]);
 
   if (error) return <div className="max-w-5xl mx-auto px-4 py-16"><ErrorBox error={error} /></div>;
-  if (!t) return <div className="py-24"><Spinner label="Chargement…" /></div>;
+  if (!t) return <div className="max-w-5xl mx-auto px-4 py-16"><SkeletonTable rows={6} /></div>;
 
   const tabs = [
     { id: 'inscriptions', label: `Inscriptions (${regs.length})` },
@@ -413,17 +412,12 @@ export default function TournamentManage() {
       <PageHeader title={t.title} subtitle={`${t.gameName} · ${t.platformName}`}>
         <StatusBadge status={t.status} />
       </PageHeader>
-      <div className="flex gap-1 border-b border-white/10 mb-6 overflow-x-auto">
-        {tabs.map((tb) => (
-          <button key={tb.id} onClick={() => setTab(tb.id)}
-            className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${tab === tb.id ? 'border-indigo-500 text-white' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
-            {tb.label}
-          </button>
-        ))}
+      <DashTabs tabs={tabs} active={tab} onChange={setTab} />
+      <div key={tab} className="page-enter">
+        {tab === 'inscriptions' && <RegistrationsPanel tournamentId={tid} status={t.status} />}
+        {tab === 'matchs' && <MatchesPanel tournament={t} regs={regs} />}
+        {tab === 'resultats' && <ResultsPanel tournament={t} regs={regs} />}
       </div>
-      {tab === 'inscriptions' && <RegistrationsPanel tournamentId={tid} status={t.status} />}
-      {tab === 'matchs' && <MatchesPanel tournament={t} regs={regs} />}
-      {tab === 'resultats' && <ResultsPanel tournament={t} regs={regs} />}
     </div>
   );
 }

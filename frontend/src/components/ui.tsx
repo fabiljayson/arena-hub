@@ -61,3 +61,6 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 
 export const inputCls =
   'w-full rounded-lg border border-white/15 bg-arena-elevated/60 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/50 transition';
+
+export const selectCls =
+  'rounded-lg border border-white/15 bg-arena-elevated/80 px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer';

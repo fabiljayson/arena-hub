@@ -6,8 +6,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import type {
   Game, Notification, PlayerPass, Registration, Team, TeamDetail, TeamInvitation,
 } from '../../types';
-import { PageHeader, Spinner, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
+import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
+import { Button, DashTabs, SkeletonTable, useToast } from '../../components/primitives';
 
 function useTab<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
@@ -30,21 +31,20 @@ function msg(e: unknown): string {
 function RegistrationsTab() {
   const { data, loading, error, reload } = useTab(() => api<Registration[]>('/registrations/mine'));
   const [busy, setBusy] = useState<number | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
 
   async function cancel(id: number) {
-    setBusy(id); setNotice(null);
-    try { await api(`/registrations/${id}`, { method: 'DELETE' }); setNotice('Inscription annulée.'); reload(); }
-    catch (e) { setNotice(msg(e)); }
+    setBusy(id);
+    try { await api(`/registrations/${id}`, { method: 'DELETE' }); toast('success', 'Inscription annulée.'); reload(); }
+    catch (e) { toast('error', msg(e)); }
     finally { setBusy(null); }
   }
 
-  if (loading) return <Spinner />;
+  if (loading) return <SkeletonTable />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   if (!data?.length) return <EmptyState title="Aucune inscription" hint="Explorez les tournois pour vous inscrire." />;
   return (
     <div className="space-y-3">
-      {notice && <p className="text-sm text-emerald-300">{notice}</p>}
       {data.map((r) => (
         <div key={r.id} className="rounded-xl border border-white/10 bg-arena-card/60 p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -54,10 +54,9 @@ function RegistrationsTab() {
           <div className="flex items-center gap-3">
             <StatusBadge status={r.status} />
             {r.status === 'registered' && (
-              <button onClick={() => cancel(r.id)} disabled={busy === r.id}
-                className="text-xs font-semibold text-rose-300 hover:text-rose-200 border border-rose-500/30 rounded-lg px-3 py-1.5 hover:bg-rose-500/10 disabled:opacity-50">
+              <Button variant="danger" size="sm" onClick={() => cancel(r.id)} disabled={busy === r.id}>
                 {busy === r.id ? '…' : 'Annuler'}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -79,17 +78,17 @@ function PassTab() {
     catch (err) { setVErr(msg(err)); }
   }
 
-  if (loading) return <Spinner />;
+  if (loading) return <SkeletonTable />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   return (
     <div className="space-y-6">
       <form onSubmit={doVerify} className="rounded-xl border border-white/10 bg-arena-card/60 p-4 flex flex-wrap items-end gap-3">
         <div className="flex-1 min-w-48">
           <Field label="Vérifier un code Player Pass">
-            <input className={inputCls} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="AH-XXXXXX" />
+            <input className={`${inputCls} font-mono uppercase tracking-widest`} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="AH-XXXXXX" />
           </Field>
         </div>
-        <button className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2.5 rounded-lg">Vérifier</button>
+        <Button type="submit" size="md">Vérifier</Button>
       </form>
       {vErr && <p className="text-sm text-rose-300">{vErr}</p>}
       {verify && (
@@ -102,7 +101,8 @@ function PassTab() {
       {!data?.length ? <EmptyState title="Aucun Player Pass" hint="Vos passes apparaissent ici après chaque inscription confirmée." /> : (
         <div className="grid sm:grid-cols-2 gap-4">
           {data.map((p) => (
-            <div key={p.code} className="rounded-xl border border-gold-500/25 bg-gradient-to-br from-arena-elevated to-arena-card p-5">
+            <div key={p.code} className="rounded-2xl border border-gold-500/25 bg-gradient-to-br from-arena-elevated to-arena-card p-5 card-hover relative overflow-hidden">
+              <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gold-500/10 blur-2xl" aria-hidden="true" />
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-gold-400">Player Pass</span>
                 <button onClick={() => navigator.clipboard.writeText(p.code)} className="text-slate-500 hover:text-white" title="Copier"><Copy size={14} /></button>
@@ -130,7 +130,7 @@ function TeamsTab() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: '', tag: '', gameId: '' });
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
 
   async function loadDetail(id: number) {
     setOpenId(id);
@@ -138,40 +138,38 @@ function TeamsTab() {
   }
 
   async function create(e: React.FormEvent) {
-    e.preventDefault(); setNotice(null);
+    e.preventDefault();
     try {
       await api('/teams', { method: 'POST', body: { name: form.name, tag: form.tag, gameId: form.gameId ? Number(form.gameId) : null } });
-      setCreating(false); setForm({ name: '', tag: '', gameId: '' }); setNotice('Équipe créée.'); reload();
-    } catch (err) { setNotice(msg(err)); }
+      setCreating(false); setForm({ name: '', tag: '', gameId: '' }); toast('success', 'Équipe créée.'); reload();
+    } catch (err) { toast('error', msg(err)); }
   }
 
   async function invite(teamId: number) {
-    setNotice(null);
     try {
       await api(`/teams/${teamId}/invitations`, { method: 'POST', body: { email: inviteEmail } });
-      setInviteEmail(''); setNotice('Invitation envoyée par email.'); loadDetail(teamId);
-    } catch (err) { setNotice(msg(err)); }
+      setInviteEmail(''); toast('success', 'Invitation envoyée par email.'); loadDetail(teamId);
+    } catch (err) { toast('error', msg(err)); }
   }
 
   async function removeMember(teamId: number, userId: number) {
     try { await api(`/teams/${teamId}/members/${userId}`, { method: 'DELETE' }); loadDetail(teamId); reload(); }
-    catch (err) { setNotice(msg(err)); }
+    catch (err) { toast('error', msg(err)); }
   }
 
   async function leave(teamId: number) {
     try { await api(`/teams/${teamId}/leave`, { method: 'POST' }); setOpenId(null); reload(); }
-    catch (err) { setNotice(msg(err)); }
+    catch (err) { toast('error', msg(err)); }
   }
 
-  if (loading) return <Spinner />;
+  if (loading) return <SkeletonTable />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   return (
     <div className="space-y-4">
-      {notice && <p className="text-sm text-emerald-300">{notice}</p>}
       <div className="flex justify-end">
-        <button onClick={() => setCreating(!creating)} className="text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg">
+        <Button variant={creating ? 'ghost' : 'primary'} size="sm" onClick={() => setCreating(!creating)}>
           {creating ? 'Annuler' : '+ Nouvelle équipe'}
-        </button>
+        </Button>
       </div>
       {creating && (
         <form onSubmit={create} className="rounded-xl border border-white/10 bg-arena-card/60 p-4 grid sm:grid-cols-4 gap-3 items-end">
@@ -183,7 +181,7 @@ function TeamsTab() {
               {games?.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
           </Field>
-          <button className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg">Créer</button>
+          <Button type="submit" size="md" className="!bg-emerald-600 hover:!bg-emerald-500">Créer</Button>
         </form>
       )}
       {!data?.length ? <EmptyState title="Aucune équipe" hint="Créez une équipe pour participer aux tournois par équipe." /> : (
@@ -213,7 +211,7 @@ function TeamsTab() {
                   </ul>
                   <div className="flex gap-2">
                     <input className={`${inputCls} flex-1`} placeholder="email@exemple.com" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} />
-                    <button onClick={() => invite(t.id)} className="text-sm font-semibold bg-white/10 hover:bg-white/15 px-4 py-2 rounded-lg">Inviter</button>
+                    <Button variant="ghost" size="sm" onClick={() => invite(t.id)}>Inviter</Button>
                   </div>
                   <button onClick={() => leave(t.id)} className="text-xs text-rose-300 hover:underline">Quitter l'équipe</button>
                 </div>
@@ -230,15 +228,16 @@ function TeamsTab() {
 function InvitationsTab() {
   const { data, loading, error, reload } = useTab(() => api<TeamInvitation[]>('/teams/invitations'));
   const [busy, setBusy] = useState<number | null>(null);
+  const toast = useToast();
 
   async function respond(id: number, accept: boolean) {
     setBusy(id);
-    try { await api(`/teams/invitations/by-id/${id}/respond`, { method: 'POST', body: { accept } }); reload(); }
-    catch (e) { alert(msg(e)); }
+    try { await api(`/teams/invitations/by-id/${id}/respond`, { method: 'POST', body: { accept } }); toast('success', accept ? 'Invitation acceptée.' : 'Invitation refusée.'); reload(); }
+    catch (e) { toast('error', msg(e)); }
     finally { setBusy(null); }
   }
 
-  if (loading) return <Spinner />;
+  if (loading) return <SkeletonTable />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   if (!data?.length) return <EmptyState title="Aucune invitation" hint="Les invitations d'équipe apparaîtront ici." />;
   return (
@@ -250,14 +249,12 @@ function InvitationsTab() {
             <p className="text-xs text-slate-500">Invité par {i.inviterName ?? 'un membre'} · expire le {new Date(i.expiresAt).toLocaleDateString('fr-FR')}</p>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => respond(i.id, true)} disabled={busy === i.id}
-              className="flex items-center gap-1 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg disabled:opacity-50">
+            <Button size="sm" className="!bg-emerald-600 hover:!bg-emerald-500" onClick={() => respond(i.id, true)} disabled={busy === i.id}>
               <Check size={13} /> Accepter
-            </button>
-            <button onClick={() => respond(i.id, false)} disabled={busy === i.id}
-              className="flex items-center gap-1 text-xs font-semibold border border-white/15 hover:bg-white/5 px-3 py-1.5 rounded-lg disabled:opacity-50">
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => respond(i.id, false)} disabled={busy === i.id}>
               <X size={13} /> Refuser
-            </button>
+            </Button>
           </div>
         </div>
       ))}
@@ -279,15 +276,14 @@ function NotificationsTab() {
     reload();
   }
 
-  if (loading) return <Spinner />;
+  if (loading) return <SkeletonTable />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   return (
     <div className="space-y-3">
       <div className="flex justify-end">
-        <button onClick={markAll} disabled={busy || !data?.unread}
-          className="text-xs font-semibold text-indigo-300 hover:text-indigo-200 disabled:opacity-40">
+        <Button variant="ghost" size="sm" onClick={markAll} disabled={busy || !data?.unread}>
           Tout marquer comme lu
-        </button>
+        </Button>
       </div>
       {!data?.items.length ? <EmptyState title="Aucune notification" /> : data.items.map((n) => (
         <button key={n.id} onClick={() => !n.readAt && markOne(n.id)}
@@ -307,17 +303,17 @@ function NotificationsTab() {
 function ProfileTab() {
   const { user, refreshUser } = useAuth();
   const [form, setForm] = useState({ displayName: user?.displayName ?? '', username: user?.username ?? '', avatarUrl: user?.avatarUrl ?? '' });
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
   const { data: legal } = useTab(() => api<unknown[]>('/users/me/legal-status').catch(() => []), []);
 
   async function save(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setNotice(null);
+    e.preventDefault(); setBusy(true);
     try {
       await api('/users/me', { method: 'PATCH', body: { displayName: form.displayName, username: form.username, avatarUrl: form.avatarUrl || null } });
       await refreshUser();
-      setNotice({ ok: true, text: 'Profil mis à jour.' });
-    } catch (err) { setNotice({ ok: false, text: msg(err) }); }
+      toast('success', 'Profil mis à jour.');
+    } catch (err) { toast('error', msg(err)); }
     finally { setBusy(false); }
   }
 
@@ -332,7 +328,6 @@ function ProfileTab() {
           <p className="text-xs text-slate-500">@{user?.username} · {user?.email}</p>
         </div>
       </div>
-      {notice && <p className={`text-sm ${notice.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{notice.text}</p>}
       <Field label="Nom affiché"><input className={inputCls} required minLength={2} value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} /></Field>
       <Field label="Pseudo"><input className={inputCls} required minLength={3} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></Field>
       <Field label="Avatar (URL)"><input className={inputCls} type="url" value={form.avatarUrl} onChange={(e) => setForm({ ...form, avatarUrl: e.target.value })} placeholder="https://…" /></Field>
@@ -341,9 +336,9 @@ function ProfileTab() {
         Statut email : {user?.emailVerifiedAt ? 'vérifié' : 'non vérifié'}
         {legal && legal.length > 0 && ' · documents légaux acceptés'}
       </div>
-      <button disabled={busy} className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold px-6 py-2.5 rounded-lg">
+      <Button type="submit" disabled={busy}>
         {busy ? 'Enregistrement…' : 'Enregistrer'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -377,20 +372,15 @@ export default function PlayerDashboard() {
           </button>
         </div>
       </PageHeader>
-      <div className="flex gap-1 border-b border-white/10 overflow-x-auto mb-6">
-        {TABS.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)}
-            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${tab === t.id ? 'border-indigo-500 text-white' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
-            <t.icon size={14} /> {t.label}
-          </button>
-        ))}
+      <DashTabs tabs={TABS} active={tab} onChange={setTab} />
+      <div key={tab} className="page-enter">
+        {tab === 'inscriptions' && <RegistrationsTab />}
+        {tab === 'pass' && <PassTab />}
+        {tab === 'equipes' && <TeamsTab />}
+        {tab === 'invitations' && <InvitationsTab />}
+        {tab === 'notifications' && <NotificationsTab />}
+        {tab === 'profil' && <ProfileTab />}
       </div>
-      {tab === 'inscriptions' && <RegistrationsTab />}
-      {tab === 'pass' && <PassTab />}
-      {tab === 'equipes' && <TeamsTab />}
-      {tab === 'invitations' && <InvitationsTab />}
-      {tab === 'notifications' && <NotificationsTab />}
-      {tab === 'profil' && <ProfileTab />}
     </div>
   );
 }

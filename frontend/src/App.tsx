@@ -1,4 +1,6 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { ToastProvider } from './components/primitives';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Navbar, Footer } from './components/chrome';
 import { Spinner } from './components/ui';
@@ -20,12 +22,21 @@ import TournamentManage from './pages/dashboard/TournamentManage';
 import AdminDashboard from './pages/dashboard/AdminDashboard';
 import NotFound from './pages/NotFound';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }, [pathname]);
+  return null;
+}
+
 function Layout() {
+  const { pathname } = useLocation();
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1">
-        <Outlet />
+        <div key={pathname} className="page-enter min-h-[50vh]">
+          <Outlet />
+        </div>
       </main>
       <Footer />
     </div>
@@ -58,27 +69,30 @@ function GuestOnly({ children }: { children: JSX.Element }) {
 export default function App() {
   return (
     <AuthProvider>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<Landing />} />
-          <Route path="/tournois" element={<Catalogue />} />
-          <Route path="/tournois/:slug" element={<TournamentDetail />} />
-          <Route path="/faq" element={<Faq />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/legal/:docType" element={<Legal />} />
-          <Route path="/connexion" element={<GuestOnly><Login /></GuestOnly>} />
-          <Route path="/inscription" element={<GuestOnly><Register /></GuestOnly>} />
-          <Route path="/mot-de-passe-oublie" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
-          <Route path="/verify-email" element={<VerifyEmail />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/teams/invite" element={<TeamInvite />} />
-          <Route path="/tableau-de-bord" element={<RequireAuth><PlayerDashboard /></RequireAuth>} />
-          <Route path="/organisateur" element={<RequireRole roles={['organizer', 'admin']}><OrganizerDashboard /></RequireRole>} />
-          <Route path="/organisateur/tournois/:id" element={<RequireRole roles={['organizer', 'admin']}><TournamentManage /></RequireRole>} />
-          <Route path="/admin" element={<RequireRole roles={['admin']}><AdminDashboard /></RequireRole>} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
-      </Routes>
+      <ToastProvider>
+        <ScrollToTop />
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/tournois" element={<Catalogue />} />
+            <Route path="/tournois/:slug" element={<TournamentDetail />} />
+            <Route path="/faq" element={<Faq />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/legal/:docType" element={<Legal />} />
+            <Route path="/connexion" element={<GuestOnly><Login /></GuestOnly>} />
+            <Route path="/inscription" element={<GuestOnly><Register /></GuestOnly>} />
+            <Route path="/mot-de-passe-oublie" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/teams/invite" element={<TeamInvite />} />
+            <Route path="/tableau-de-bord" element={<RequireAuth><PlayerDashboard /></RequireAuth>} />
+            <Route path="/organisateur" element={<RequireRole roles={['organizer', 'admin']}><OrganizerDashboard /></RequireRole>} />
+            <Route path="/organisateur/tournois/:id" element={<RequireRole roles={['organizer', 'admin']}><TournamentManage /></RequireRole>} />
+            <Route path="/admin" element={<RequireRole roles={['admin']}><AdminDashboard /></RequireRole>} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </ToastProvider>
     </AuthProvider>
   );
 }

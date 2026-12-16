@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import type { Game, Paginated, Platform, TournamentStatus, TournamentSummary } from '../types';
 import { TournamentCard } from '../components/chrome';
-import { Spinner, EmptyState, ErrorBox, PageHeader } from '../components/ui';
+import { EmptyState, ErrorBox, PageHeader, inputCls, selectCls } from '../components/ui';
+import { SkeletonCard } from '../components/primitives';
 
 const STATUS_OPTIONS: { value: TournamentStatus | ''; label: string }[] = [
   { value: '', label: 'Tous les statuts' },
@@ -47,42 +48,68 @@ export default function Catalogue() {
   }, [debounced, filters, page]);
 
   const totalPages = data ? Math.ceil(data.total / data.limit) : 0;
+  const hasFilters = Boolean(debounced || filters.status || filters.gameId || filters.platformId || filters.teamSize);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <PageHeader title="Explorer les concours" subtitle="Trouvez votre prochaine compétition : filtrez par jeu, plateforme, format et statut.">
-        <input
-          type="search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          placeholder="Rechercher un tournoi, un jeu…"
-          className="w-full sm:w-96 rounded-xl border border-white/15 bg-arena-card/70 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
-        />
+        <div className="relative max-w-xl">
+          <input
+            type="search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            placeholder="Rechercher un tournoi, un jeu…"
+            className={`${inputCls} !py-3 !rounded-xl`}
+            aria-label="Rechercher un tournoi"
+          />
+        </div>
       </PageHeader>
 
-      <div className="flex flex-wrap gap-3 mb-8">
+      {/* Barre de filtres */}
+      <div className="flex flex-wrap items-center gap-2.5 mb-8 rounded-2xl border border-white/10 bg-arena-card/50 backdrop-blur px-4 py-3">
+        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1">Filtres</span>
         <select value={filters.status} onChange={(e) => { setFilters({ ...filters, status: e.target.value as TournamentStatus | '' }); setPage(1); }}
-          className="rounded-lg border border-white/15 bg-arena-card px-3 py-2 text-sm text-slate-200">
+          className={selectCls} aria-label="Filtrer par statut">
           {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
         <select value={filters.gameId} onChange={(e) => { setFilters({ ...filters, gameId: e.target.value }); setPage(1); }}
-          className="rounded-lg border border-white/15 bg-arena-card px-3 py-2 text-sm text-slate-200">
+          className={selectCls} aria-label="Filtrer par jeu">
           <option value="">Tous les jeux</option>
           {games.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
         </select>
         <select value={filters.platformId} onChange={(e) => { setFilters({ ...filters, platformId: e.target.value }); setPage(1); }}
-          className="rounded-lg border border-white/15 bg-arena-card px-3 py-2 text-sm text-slate-200">
+          className={selectCls} aria-label="Filtrer par plateforme">
           <option value="">Toutes les plateformes</option>
           {platforms.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
         <select value={filters.teamSize} onChange={(e) => { setFilters({ ...filters, teamSize: e.target.value }); setPage(1); }}
-          className="rounded-lg border border-white/15 bg-arena-card px-3 py-2 text-sm text-slate-200">
+          className={selectCls} aria-label="Filtrer par format">
           <option value="">Solo & équipes</option>
           <option value="1">Solo</option>
           <option value="2">Équipes (2+)</option>
         </select>
+        {hasFilters && (
+          <button
+            onClick={() => { setSearch(''); setDebounced(''); setFilters({ status: '', gameId: '', platformId: '', teamSize: '' }); setPage(1); }}
+            className="ml-auto text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
+          >
+            Réinitialiser
+          </button>
+        )}
       </div>
 
-      {loading ? <Spinner label="Recherche…" /> : error ? <ErrorBox error={error} onRetry={() => setPage((p) => p)} /> : (
+      {/* Résultats */}
+      {loading ? (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {Array.from({ length: 9 }).map((_, i) => <SkeletonCard key={i} />)}
+        </div>
+      ) : Boolean(error) ? (
+        <ErrorBox error={error} />
+      ) : (
         <>
+          {data && (
+            <p className="mb-4 text-xs text-slate-500" aria-live="polite">
+              {data.total} tournoi{data.total > 1 ? 's' : ''} trouvé{data.total > 1 ? 's' : ''}
+            </p>
+          )}
           {data && data.items.length === 0 ? (
             <EmptyState title="Aucun tournoi ne correspond" hint="Essayez d'élargir vos filtres ou votre recherche." />
           ) : (
@@ -92,11 +119,13 @@ export default function Catalogue() {
           )}
           {totalPages > 1 && (
             <div className="mt-10 flex items-center justify-center gap-3">
-              <button disabled={page <= 1} onClick={() => setPage(page - 1)}
-                className="px-4 py-2 rounded-lg border border-white/15 text-sm disabled:opacity-40 hover:bg-white/5">← Précédent</button>
-              <span className="text-sm text-slate-400">Page {page} / {totalPages}</span>
-              <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}
-                className="px-4 py-2 rounded-lg border border-white/15 text-sm disabled:opacity-40 hover:bg-white/5">Suivant →</button>
+              <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="btn btn-ghost btn-sm" aria-label="Page précédente">
+                ← Précédent
+              </button>
+              <span className="text-sm text-slate-400 tabular-nums">Page {page} / {totalPages}</span>
+              <button disabled={page >= totalPages} onClick={() => setPage(page + 1)} className="btn btn-ghost btn-sm" aria-label="Page suivante">
+                Suivant →
+              </button>
             </div>
           )}
         </>

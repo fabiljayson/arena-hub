@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import type { Game, Platform, TournamentDetail } from '../types';
 import { Field, inputCls, ErrorBox } from './ui';
+import { Button } from './primitives';
 
 export interface TournamentFormValue {
   title: string; gameId: string; platformId: string; subtitle: string; description: string;
@@ -179,10 +180,10 @@ export function TournamentForm({
         <input type="checkbox" checked={form.isFeatured} onChange={set('isFeatured')} className="accent-indigo-500" /> Mettre à la une
       </label>
       <div className="flex gap-3">
-        <button disabled={busy} className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold px-6 py-2.5 rounded-lg">
+        <Button type="submit" disabled={busy}>
           {busy ? 'Enregistrement…' : tournamentId ? 'Enregistrer les modifications' : 'Créer le tournoi'}
-        </button>
-        {onCancel && <button type="button" onClick={onCancel} className="border border-white/15 px-5 py-2.5 rounded-lg text-slate-300 hover:bg-white/5">Annuler</button>}
+        </Button>
+        {onCancel && <Button variant="ghost" onClick={onCancel}>Annuler</Button>}
       </div>
     </form>
   );

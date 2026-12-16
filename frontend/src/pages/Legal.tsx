@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import type { LegalDocument } from '../types';
-import { Spinner, ErrorBox, EmptyState, PageHeader } from '../components/ui';
+import { ErrorBox, EmptyState, PageHeader } from '../components/ui';
+import { Skeleton } from '../components/primitives';
 
 const DOC_LABELS: Record<string, string> = {
   terms: 'Conditions Générales d\'Utilisation',
@@ -37,7 +38,15 @@ export default function Legal() {
           ))}
         </div>
       </PageHeader>
-      {loading ? <Spinner /> : error ? <ErrorBox error={error} /> : !doc ? (
+      {loading ? (
+        <div className="rounded-2xl border border-white/10 bg-arena-card/60 p-8 space-y-3">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-5/6" />
+          <Skeleton className="h-4 w-4/6" />
+          <Skeleton className="h-4 w-full" />
+        </div>
+      ) : error ? <ErrorBox error={error} /> : !doc ? (
         <EmptyState title="Document non disponible" hint="Ce document n'a pas encore été publié." />
       ) : (
         <article className="rounded-2xl border border-white/10 bg-arena-card/60 p-6 sm:p-8">

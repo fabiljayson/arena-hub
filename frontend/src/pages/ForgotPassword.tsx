@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { ErrorBox, Field, inputCls } from '../components/ui';
+import { Button } from '../components/primitives';
+import { AuthShell } from '../components/AuthShell';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -19,28 +21,28 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="max-w-md mx-auto px-4 py-16">
-      <div className="text-center mb-8">
-        <h1 className="font-display text-2xl font-extrabold text-white">Mot de passe oublié</h1>
-        <p className="mt-1 text-sm text-slate-400">Nous vous enverrons un lien de réinitialisation</p>
-      </div>
+    <AuthShell title="Mot de passe oublié" subtitle="Nous vous enverrons un lien de réinitialisation">
       {sent ? (
         <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center">
           <p className="text-emerald-200">Si un compte existe pour <span className="font-semibold">{email}</span>, un email de réinitialisation a été envoyé.</p>
-          <Link to="/connexion" className="mt-4 inline-block text-indigo-400 hover:underline text-sm">Retour à la connexion</Link>
+          <Button variant="ghost" className="mt-4" onClick={() => { window.location.href = '/connexion'; }}>
+            Retour à la connexion
+          </Button>
         </div>
       ) : (
-        <form onSubmit={submit} className="rounded-2xl border border-white/10 bg-arena-card/70 p-6 space-y-4">
+        <form onSubmit={submit} className="space-y-4">
           {Boolean(error) && <ErrorBox error={error} />}
           <Field label="Email">
-            <input className={inputCls} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input className={inputCls} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
           </Field>
-          <button disabled={busy} className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition-colors">
+          <Button type="submit" disabled={busy} className="w-full !py-3">
             {busy ? 'Envoi…' : 'Envoyer le lien'}
-          </button>
-          <p className="text-center text-xs text-slate-400"><Link to="/connexion" className="text-indigo-400 hover:underline">Retour à la connexion</Link></p>
+          </Button>
+          <p className="text-center text-xs text-slate-400 pt-1">
+            <Link to="/connexion" className="text-indigo-400 hover:underline">Retour à la connexion</Link>
+          </p>
         </form>
       )}
-    </div>
+    </AuthShell>
   );
 }
