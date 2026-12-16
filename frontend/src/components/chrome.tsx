@@ -35,8 +35,14 @@ export function TournamentCard({ t }: { t: import('../types').TournamentSummary 
       to={`/tournois/${t.slug}`}
       className="group block rounded-2xl border border-white/10 bg-arena-card/80 backdrop-blur overflow-hidden card-hover hover:border-indigo-500/40"
     >
-      <GameArt slug={t.gameSlug} name={t.gameName} variant="banner" alt={`${t.gameName} — ${t.title}`}
-        className="h-36 sm:h-40" imgClassName="transition-transform duration-500 group-hover:scale-105" />
+      {t.bannerUrl ? (
+        <div className="relative overflow-hidden bg-arena-bg h-36 sm:h-40">
+          <img src={t.bannerUrl} alt={`${t.gameName} — ${t.title}`} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        </div>
+      ) : (
+        <GameArt slug={t.gameSlug} name={t.gameName} variant="banner" alt={`${t.gameName} — ${t.title}`}
+          className="h-36 sm:h-40" imgClassName="transition-transform duration-500 group-hover:scale-105" />
+      )}
       <div className="p-5 pt-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

@@ -11,6 +11,7 @@ import { organizerRouter } from '../modules/organizer/organizer.routes.js';
 import { adminRouter } from '../modules/admin/admin.routes.js';
 import { notificationsRouter } from '../modules/notifications/notifications.routes.js';
 import { reportsRouter } from '../modules/reports/reports.routes.js';
+import { uploadsRouter } from '../modules/uploads/uploads.routes.js';
 import { tournamentMatchesRouter, matchesRouter } from '../modules/matches/matches.routes.js';
 
 export const apiRouter = Router();
@@ -33,3 +34,4 @@ apiRouter.use('/organizer', organizerRouter);
 apiRouter.use('/admin', adminRouter);
 apiRouter.use('/notifications', notificationsRouter);
 apiRouter.use('/reports', reportsRouter);
+apiRouter.use('/uploads', uploadsRouter);

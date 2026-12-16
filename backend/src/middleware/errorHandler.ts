@@ -13,6 +13,9 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   if (e?.code === 'ER_DUP_ENTRY') {
     return res.status(409).json({ error: { code: 'CONFLICT', message: 'Une ressource avec cette valeur existe déjà' } });
   }
+  if (typeof e?.code === 'string' && e.code.startsWith('LIMIT_')) {
+    return res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Fichier trop volumineux' } });
+  }
   console.error('[error]', err);
   res.status(500).json({
     error: { code: 'INTERNAL', message: isProd ? 'Erreur interne du serveur' : String(err) },

@@ -107,7 +107,11 @@ export default function TournamentDetail() {
       {/* Hero */}
       <Reveal>
         <div className="relative rounded-3xl border border-white/10 bg-arena-card/70 overflow-hidden">
-          <GameArt slug={t.gameSlug} name={t.gameName} variant="banner" alt="" className="absolute inset-0 opacity-25" imgClassName="object-cover" />
+          {t.bannerUrl ? (
+            <img src={t.bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-25" />
+          ) : (
+            <GameArt slug={t.gameSlug} name={t.gameName} variant="banner" alt="" className="absolute inset-0 opacity-25" imgClassName="object-cover" />
+          )}
           <div className="absolute inset-0 bg-arena-card/75" aria-hidden="true" />
           <div className="absolute -top-28 -right-28 w-96 h-96 rounded-full bg-indigo-600/20 blur-[100px] pointer-events-none" aria-hidden="true" />
           <div className="h-1.5 bg-gold-500" />

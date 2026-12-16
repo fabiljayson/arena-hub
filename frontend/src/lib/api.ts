@@ -66,3 +66,26 @@ export async function api<T = unknown>(path: string, opts: RequestOptions = {}):
   }
   return (json as { data: T }).data;
 }
+
+export async function uploadImage(file: File): Promise<string> {
+  const doFetch = () => {
+    const fd = new FormData();
+    fd.append('image', file);
+    return fetch(`${BASE}/uploads/image`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { ...(getAccessToken() ? { Authorization: `Bearer ${getAccessToken()}` } : {}) },
+      body: fd,
+    });
+  };
+  let res = await doFetch();
+  if (res.status === 401 && getAccessToken()) {
+    if (await tryRefresh()) res = await doFetch();
+  }
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = (json as { error?: ApiError }).error ?? { code: 'UNKNOWN', message: `Erreur ${res.status}` };
+    throw new ApiRequestError(res.status, err);
+  }
+  return (json as { data: { url: string } }).data.url;
+}

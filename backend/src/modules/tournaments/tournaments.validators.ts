@@ -30,7 +30,10 @@ export const tournamentCreateSchema = z.object({
   timezone: z.string().max(64).default('Africa/Lagos'),
   venue: z.string().max(200).optional(),
   streamUrl: z.string().url().max(500).optional().nullable(),
-  bannerUrl: z.string().url().max(500).optional().nullable(),
+  bannerUrl: z.string().max(500).refine(
+    (v) => v.startsWith('/') || URL.canParse(v),
+    'URL de bannière invalide',
+  ).optional().nullable(),
   eligibility: z.string().max(500).optional(),
   anticheatPolicy: z.string().max(500).optional(),
   isFeatured: z.boolean().default(false),

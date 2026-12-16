@@ -265,7 +265,7 @@ export async function listMine(userId: number, isAdmin: boolean) {
     `SELECT t.id, t.slug, t.title, t.status, t.team_size AS teamSize, t.max_participants AS maxParticipants,
             t.is_featured AS isFeatured, t.created_at AS createdAt,
             (SELECT COUNT(*) FROM registrations r WHERE r.tournament_id = t.id AND r.status IN ('registered','checked_in')) AS spotsTaken,
-            g.name AS gameName, p.name AS platformName
+            g.name AS gameName, g.slug AS gameSlug, p.name AS platformName
      FROM tournaments t JOIN games g ON g.id=t.game_id JOIN platforms p ON p.id=t.platform_id
      WHERE t.deleted_at IS NULL ${isAdmin ? '' : 'AND t.organizer_id = ?'}
      ORDER BY t.id DESC`,

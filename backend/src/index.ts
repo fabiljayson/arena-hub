@@ -27,6 +27,9 @@ app.use(cookieParser());
 const limiter = rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false });
 app.use(limiter);
 
+// Fichiers uploadés (hors préfixe API : /uploads/<fichier>)
+app.use('/uploads', express.static(resolve(env.UPLOAD_DIR), { maxAge: '7d', immutable: true }));
+
 app.use(API_PREFIX, apiRouter);
 
 app.use(notFoundHandler);

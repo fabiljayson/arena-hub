@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../lib/api';
+import { api, uploadImage } from '../lib/api';
 import type { Game, Platform, TournamentDetail } from '../types';
 import { Field, inputCls, ErrorBox } from './ui';
 import { Button } from './primitives';
@@ -12,6 +12,7 @@ export interface TournamentFormValue {
   registrationOpensAt: string; registrationClosesAt: string; startsAt: string; endsAt: string;
   timezone: string; venue: string; streamUrl: string; eligibility: string; anticheatPolicy: string;
   rules: string; prizes: string; schedule: string; isFeatured: boolean;
+  bannerUrl: string;
 }
 
 export const EMPTY_FORM: TournamentFormValue = {
@@ -21,6 +22,7 @@ export const EMPTY_FORM: TournamentFormValue = {
   registrationOpensAt: '', registrationClosesAt: '', startsAt: '', endsAt: '',
   timezone: 'Africa/Lagos', venue: '', streamUrl: '', eligibility: '', anticheatPolicy: '',
   rules: '', prizes: '', schedule: '', isFeatured: false,
+  bannerUrl: '',
 };
 
 const FORMATS = [
@@ -51,6 +53,7 @@ export function detailToForm(t: TournamentDetail): TournamentFormValue {
     timezone: t.timezone, venue: t.venue ?? '', streamUrl: t.streamUrl ?? '',
     eligibility: t.eligibility ?? '', anticheatPolicy: t.anticheatPolicy ?? '',
     isFeatured: t.isFeatured,
+    bannerUrl: t.bannerUrl ?? '',
     rules: (t.rules ?? []).map((r) => r.content).join('\n'),
     prizes: (t.prizes ?? []).map((p) => `${p.position}|${p.label}|${p.amountCents != null ? p.amountCents / 100 : ''}|${p.currency ?? ''}`).join('\n'),
     schedule: (t.schedule ?? []).map((s) => `${s.label}|${s.detail ?? ''}|${toLocalInput(s.startsAt)}`).join('\n'),
@@ -71,6 +74,7 @@ export function formToBody(f: TournamentFormValue) {
     timezone: f.timezone, venue: f.venue || undefined, streamUrl: f.streamUrl || undefined,
     eligibility: f.eligibility || undefined, anticheatPolicy: f.anticheatPolicy || undefined,
     isFeatured: f.isFeatured,
+    bannerUrl: f.bannerUrl || null,
     rules: f.rules.split('\n').map((s) => s.trim()).filter(Boolean),
     prizes: f.prizes.split('\n').map((s) => s.trim()).filter(Boolean).map((line) => {
       const [position, label, amount, currency] = line.split('|').map((x) => x.trim());
@@ -96,6 +100,19 @@ export function TournamentForm({
   const [form, setForm] = useState<TournamentFormValue>(initial ?? EMPTY_FORM);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<unknown>(null);
+
+  async function onBannerPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true); setUploadError(null);
+    try {
+      const url = await uploadImage(file);
+      setForm((prev) => ({ ...prev, bannerUrl: url }));
+    } catch (err) { setUploadError(err); } finally { setUploading(false); }
+  }
   const set = (k: keyof TournamentFormValue) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value });
 
@@ -182,6 +199,25 @@ export function TournamentForm({
           <textarea className={`${inputCls} min-h-28 font-mono text-xs`} value={form.schedule} onChange={set('schedule')} placeholder={'Inscription|Jusqu\'à minuit|2026-03-01T23:59'} />
         </Field>
       </div>
+      <Field label="Bannière" hint="JPG, PNG ou WebP — 5 Mo max.">
+        <div className="flex flex-wrap items-start gap-4">
+          {form.bannerUrl ? (
+            <img src={form.bannerUrl} alt="Bannière" className="h-24 w-40 rounded-lg border border-white/10 object-cover" />
+          ) : (
+            <div className="h-24 w-40 rounded-lg border border-dashed border-white/15 bg-white/5 flex items-center justify-center text-xs text-slate-500">Aucune bannière</div>
+          )}
+          <div className="flex flex-col gap-2">
+            <label className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-arena-elevated/60 px-3 py-2 text-sm text-slate-200 cursor-pointer hover:border-indigo-500/60">
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onBannerPick} disabled={uploading} />
+              {uploading ? 'Envoi…' : 'Choisir une image'}
+            </label>
+            {form.bannerUrl && (
+              <button type="button" onClick={() => setForm({ ...form, bannerUrl: '' })} className="text-xs text-slate-400 hover:text-rose-300 text-left">Retirer la bannière</button>
+            )}
+          </div>
+        </div>
+        {Boolean(uploadError) && <ErrorBox error={uploadError} />}
+      </Field>
       <Field label="Politique anti-triche"><input className={inputCls} value={form.anticheatPolicy} onChange={set('anticheatPolicy')} /></Field>
       <label className="flex items-center gap-2 text-sm text-slate-300">
         <input type="checkbox" checked={form.isFeatured} onChange={set('isFeatured')} className="accent-indigo-500" /> Mettre à la une
