@@ -1,0 +1,155 @@
+{
+  "generatedAt": "2026-12-16",
+  "description": "Assets de jeux ARENA HUB — provenance Wikimedia Commons / Wikipedia (fair use pour covers, PD pour logos, CC BY-SA pour Rocket League). Usage interne plateforme de tournois ; aucune revente.",
+  "fallback": "/assets/games/_fallback.webp",
+  "games": [
+    {
+      "slug": "ea-sports-fc-26",
+      "name": "EA Sports FC 26",
+      "assets": {
+        "cover": "/assets/games/ea-sports-fc-26/cover.webp",
+        "banner": "/assets/games/ea-sports-fc-26/banner.webp",
+        "thumb": "/assets/games/ea-sports-fc-26/thumb.webp"
+      },
+      "source": {
+        "artwork": "https://upload.wikimedia.org/wikipedia/en/2/2f/FC_26_Cover.png",
+        "artworkFile": "File:FC 26 Cover.png",
+        "page": "https://en.wikipedia.org/wiki/EA_Sports_FC_26",
+        "license": "Fair use"
+      },
+      "downloadedAt": "2026-12-16"
+    },
+    {
+      "slug": "pubg-mobile",
+      "name": "PUBG Mobile",
+      "assets": {
+        "cover": "/assets/games/pubg-mobile/cover.webp",
+        "banner": "/assets/games/pubg-mobile/banner.webp",
+        "thumb": "/assets/games/pubg-mobile/thumb.webp"
+      },
+      "source": {
+        "artwork": "https://upload.wikimedia.org/wikipedia/en/4/44/PlayerUnknown%27s_Battlegrounds_Mobile.webp",
+        "artworkFile": "File:PlayerUnknown's Battlegrounds Mobile.webp",
+        "page": "https://en.wikipedia.org/wiki/PUBG_Mobile",
+        "license": "Fair use",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/2/27/PUBG_Mobile_simple_logo_black.svg",
+        "logoFile": "File:PUBG Mobile simple logo black.svg",
+        "logoLicense": "Public domain"
+      },
+      "downloadedAt": "2026-12-16",
+      "note": "cover = logo sur fond arena (key art indisponible en haute résolution); banner/thumb dérivés du logo ou de captures fair-use"
+    },
+    {
+      "slug": "cod-mobile",
+      "name": "Call of Duty: Mobile",
+      "assets": {
+        "cover": "/assets/games/cod-mobile/cover.webp",
+        "banner": "/assets/games/cod-mobile/banner.webp",
+        "thumb": "/assets/games/cod-mobile/thumb.webp"
+      },
+      "source": {
+        "artwork": "https://upload.wikimedia.org/wikipedia/en/7/77/CoD-Mobile-Gameplay.jpg",
+        "artworkFile": "File:CoD-Mobile-Gameplay.jpg",
+        "page": "https://en.wikipedia.org/wiki/Call_of_Duty:_Mobile",
+        "license": "Fair use",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/3/37/Call_of_Duty_Mobile_2023_logo.svg",
+        "logoFile": "File:Call of Duty Mobile 2023 logo.svg",
+        "logoLicense": "Public domain"
+      },
+      "downloadedAt": "2026-12-16",
+      "note": "cover = logo sur fond arena (key art indisponible en haute résolution); banner/thumb dérivés du logo ou de captures fair-use"
+    },
+    {
+      "slug": "tekken-8",
+      "name": "Tekken 8",
+      "assets": {
+        "cover": "/assets/games/tekken-8/cover.webp",
+        "banner": "/assets/games/tekken-8/banner.webp",
+        "thumb": "/assets/games/tekken-8/thumb.webp"
+      },
+      "source": {
+        "artwork": "https://upload.wikimedia.org/wikipedia/en/b/b4/Tekken_8_cover_art.jpg",
+        "artworkFile": "File:Tekken 8 cover art.jpg",
+        "page": "https://en.wikipedia.org/wiki/Tekken_8",
+        "license": "Fair use"
+      },
+      "downloadedAt": "2026-12-16"
+    },
+    {
+      "slug": "valorant",
+      "name": "Valorant",
+      "assets": {
+        "cover": "/assets/games/valorant/cover.webp",
+        "banner": "/assets/games/valorant/banner.webp",
+        "thumb": "/assets/games/valorant/thumb.webp"
+      },
+      "source": {
+        "artwork": "https://upload.wikimedia.org/wikipedia/en/b/ba/Valorant_cover.jpg",
+        "artworkFile": "File:Valorant cover.jpg",
+        "page": "https://en.wikipedia.org/wiki/Valorant",
+        "license": "Fair use",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Valorant_logo_-_pink_color_version.svg",
+        "logoFile": "File:Valorant logo - pink color version.svg",
+        "logoLicense": "Public domain"
+      },
+      "downloadedAt": "2026-12-16",
+      "note": "cover = logo sur fond arena (key art indisponible en haute résolution); banner/thumb dérivés du logo ou de captures fair-use"
+    },
+    {
+      "slug": "league-of-legends",
+      "name": "League of Legends",
+      "assets": {
+        "cover": "/assets/games/league-of-legends/cover.webp",
+        "banner": "/assets/games/league-of-legends/banner.webp",
+        "thumb": "/assets/games/league-of-legends/thumb.webp"
+      },
+      "source": {
+        "artwork": "https://upload.wikimedia.org/wikipedia/en/c/ca/League_of_Legends_Screenshot_2018.png",
+        "artworkFile": "File:League of Legends Screenshot 2018.png",
+        "page": "https://en.wikipedia.org/wiki/League_of_Legends",
+        "license": "Fair use",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/d/d8/League_of_Legends_2019_vector.svg",
+        "logoFile": "File:League of Legends 2019 vector.svg",
+        "logoLicense": "Public domain"
+      },
+      "downloadedAt": "2026-12-16",
+      "note": "cover = logo sur fond arena (key art indisponible en haute résolution); banner/thumb dérivés du logo ou de captures fair-use"
+    },
+    {
+      "slug": "rocket-league",
+      "name": "Rocket League",
+      "assets": {
+        "cover": "/assets/games/rocket-league/cover.webp",
+        "banner": "/assets/games/rocket-league/banner.webp",
+        "thumb": "/assets/games/rocket-league/thumb.webp"
+      },
+      "source": {
+        "artwork": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Rocket_League_coverart.jpg",
+        "artworkFile": "File:Rocket League coverart.jpg",
+        "page": "https://en.wikipedia.org/wiki/Rocket_League",
+        "license": "CC BY-SA 4.0"
+      },
+      "downloadedAt": "2026-12-16"
+    },
+    {
+      "slug": "efootball",
+      "name": "eFootball",
+      "assets": {
+        "cover": "/assets/games/efootball/cover.webp",
+        "banner": "/assets/games/efootball/banner.webp",
+        "thumb": "/assets/games/efootball/thumb.webp"
+      },
+      "source": {
+        "artwork": "https://upload.wikimedia.org/wikipedia/en/8/8f/EFootball_2022_graphics_example.jpg",
+        "artworkFile": "File:EFootball 2022 graphics example.jpg",
+        "page": "https://en.wikipedia.org/wiki/eFootball",
+        "license": "Fair use",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Alternative_EFootball_2026_black_logo.svg",
+        "logoFile": "File:Alternative EFootball 2026 black logo.svg",
+        "logoLicense": "Public domain"
+      },
+      "downloadedAt": "2026-12-16",
+      "note": "cover = logo sur fond arena (key art indisponible en haute résolution); banner/thumb dérivés du logo ou de captures fair-use"
+    }
+  ]
+}

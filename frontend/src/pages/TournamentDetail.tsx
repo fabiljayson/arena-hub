@@ -7,6 +7,7 @@ import type { Team, TournamentDetail as TD } from '../types';
 import { StatusBadge } from '../components/chrome';
 import { ErrorBox, EmptyState, inputCls, Field, selectCls } from '../components/ui';
 import { Button, Reveal, SkeletonTable, useToast } from '../components/primitives';
+import { GameArt } from '../lib/gameAssets';
 
 const FORMAT_LABELS: Record<string, string> = {
   single_elimination: 'Élimination simple',
@@ -106,6 +107,8 @@ export default function TournamentDetail() {
       {/* Hero */}
       <Reveal>
         <div className="relative rounded-3xl border border-white/10 bg-arena-card/70 overflow-hidden">
+          <GameArt slug={t.gameSlug} name={t.gameName} variant="banner" alt="" className="absolute inset-0 opacity-25" imgClassName="object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-arena-card via-arena-card/60 to-transparent" aria-hidden="true" />
           <div className="absolute -top-28 -right-28 w-96 h-96 rounded-full bg-indigo-600/20 blur-[100px] pointer-events-none" aria-hidden="true" />
           <div className="h-1.5 bg-gradient-to-r from-indigo-500 via-emerald-500 to-gold-500" />
           <div className="relative p-6 sm:p-10">

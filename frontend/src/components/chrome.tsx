@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Menu, X, Trophy, LayoutDashboard, LogOut, User } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { GameArt } from '../lib/gameAssets';
 
 const STATUS_LABELS: Record<string, string> = {
   draft: 'Brouillon', published: 'Publié', registration_open: 'Inscriptions ouvertes',
@@ -32,8 +33,11 @@ export function TournamentCard({ t }: { t: import('../types').TournamentSummary 
   return (
     <Link
       to={`/tournois/${t.slug}`}
-      className="group block rounded-2xl border border-white/10 bg-arena-card/80 backdrop-blur p-5 card-hover hover:border-indigo-500/40"
+      className="group block rounded-2xl border border-white/10 bg-arena-card/80 backdrop-blur overflow-hidden card-hover hover:border-indigo-500/40"
     >
+      <GameArt slug={t.gameSlug} name={t.gameName} variant="banner" alt={`${t.gameName} — ${t.title}`}
+        className="h-36 sm:h-40" imgClassName="transition-transform duration-500 group-hover:scale-105" />
+      <div className="p-5 pt-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-300/80">{t.gameName}</p>
@@ -58,6 +62,7 @@ export function TournamentCard({ t }: { t: import('../types').TournamentSummary 
         <span className={`text-xs font-semibold ${spotsLeft <= 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
           {spotsLeft <= 0 ? 'Complet' : `${spotsLeft} place${spotsLeft > 1 ? 's' : ''}`}
         </span>
+      </div>
       </div>
     </Link>
   );

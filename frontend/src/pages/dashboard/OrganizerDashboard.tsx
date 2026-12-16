@@ -7,6 +7,7 @@ import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../compone
 import { StatusBadge } from '../../components/chrome';
 import { Button, SkeletonTable, useToast } from '../../components/primitives';
 import { TournamentForm, detailToForm, type TournamentFormValue } from '../../components/TournamentForm';
+import { GameArt } from '../../lib/gameAssets';
 
 interface MineItem extends TournamentSummary {
   createdAt?: string;
@@ -149,11 +150,14 @@ export default function OrganizerDashboard() {
           {items.map((t) => (
             <div key={t.id} className="rounded-2xl border border-white/10 bg-arena-card/60 p-5 card-hover">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <Link to={`/organisateur/tournois/${t.id}`} className="font-semibold text-white hover:text-indigo-200">
-                    {t.title}
-                  </Link>
-                  <p className="text-xs text-slate-500 mt-0.5">{t.gameName} · {t.spotsTaken}/{t.maxParticipants} inscrits</p>
+                <div className="flex items-center gap-3 min-w-0">
+                  <GameArt slug={t.gameSlug} name={t.gameName} variant="thumb" className="w-12 h-12 rounded-lg border border-white/10 shrink-0 hidden sm:block" imgClassName="object-cover" />
+                  <div className="min-w-0">
+                    <Link to={`/organisateur/tournois/${t.id}`} className="font-semibold text-white hover:text-indigo-200">
+                      {t.title}
+                    </Link>
+                    <p className="text-xs text-slate-500 mt-0.5">{t.gameName} · {t.spotsTaken}/{t.maxParticipants} inscrits</p>
+                  </div>
                 </div>
                 <StatusBadge status={t.status} />
               </div>

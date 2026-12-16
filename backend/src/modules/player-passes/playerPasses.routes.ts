@@ -24,7 +24,7 @@ playerPassesRouter.get('/mine', authenticate, async (req, res, next) => {
       `SELECT pp.code, pp.issued_at AS issuedAt, pp.revoked_at AS revokedAt,
               r.id AS registrationId, r.status AS registrationStatus,
               t.id AS tournamentId, t.slug AS tournamentSlug, t.title AS tournamentTitle,
-              t.status AS tournamentStatus, t.starts_at AS startsAt, g.name AS gameName,
+              t.status AS tournamentStatus, t.starts_at AS startsAt, g.name AS gameName, g.slug AS gameSlug,
               tm.name AS teamName, tm.tag AS teamTag
        FROM player_passes pp
        JOIN registrations r ON r.id = pp.registration_id

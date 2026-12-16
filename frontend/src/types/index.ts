@@ -93,6 +93,8 @@ export interface Registration {
   contact?: string | null;
   passCode?: string | null;
   registeredAt?: string;
+  gameSlug?: string;
+  gameName?: string;
 }
 
 export interface Team {
@@ -138,6 +140,7 @@ export interface PlayerPass {
   tournamentStatus: string;
   startsAt?: string | null;
   gameName: string;
+  gameSlug?: string;
   teamName?: string | null;
   teamTag?: string | null;
 }
@@ -256,6 +259,7 @@ export interface AdminTournament {
   createdAt: string;
   organizerName: string;
   gameName: string;
+  gameSlug?: string;
 }
 
 export interface Report {

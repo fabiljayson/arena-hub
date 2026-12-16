@@ -9,6 +9,7 @@ import type {
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
 import { Button, DashTabs, SkeletonTable, useToast } from '../../components/primitives';
+import { GameArt } from '../../lib/gameAssets';
 
 function useTab<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
@@ -47,9 +48,12 @@ function RegistrationsTab() {
     <div className="space-y-3">
       {data.map((r) => (
         <div key={r.id} className="rounded-xl border border-white/10 bg-arena-card/60 p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-semibold text-white">{r.tournamentTitle ?? `Tournoi #${r.tournamentId}`}</p>
-            <p className="text-xs text-slate-500">{r.kind === 'team' ? 'Équipe' : 'Solo'} · {r.registeredAt ? new Date(r.registeredAt).toLocaleDateString('fr-FR') : ''}</p>
+          <div className="flex items-center gap-3 min-w-0">
+            <GameArt slug={r.gameSlug} name={r.gameName} variant="thumb" className="w-11 h-11 rounded-lg border border-white/10 shrink-0 hidden sm:block" imgClassName="object-cover" />
+            <div className="min-w-0">
+              <p className="font-semibold text-white truncate">{r.tournamentTitle ?? `Tournoi #${r.tournamentId}`}</p>
+              <p className="text-xs text-slate-500">{r.kind === 'team' ? 'Équipe' : 'Solo'} · {r.registeredAt ? new Date(r.registeredAt).toLocaleDateString('fr-FR') : ''}</p>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <StatusBadge status={r.status} />
@@ -103,12 +107,17 @@ function PassTab() {
           {data.map((p) => (
             <div key={p.code} className="rounded-2xl border border-gold-500/25 bg-gradient-to-br from-arena-elevated to-arena-card p-5 card-hover relative overflow-hidden">
               <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gold-500/10 blur-2xl" aria-hidden="true" />
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-gold-400">Player Pass</span>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <GameArt slug={p.gameSlug} name={p.gameName} variant="thumb" className="w-11 h-11 rounded-lg border border-white/10 shrink-0" imgClassName="object-cover" />
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-gold-400">Player Pass</span>
+                    <p className="text-sm font-semibold text-white truncate mt-0.5">{p.tournamentTitle}</p>
+                  </div>
+                </div>
                 <button onClick={() => navigator.clipboard.writeText(p.code)} className="text-slate-500 hover:text-white" title="Copier"><Copy size={14} /></button>
               </div>
               <p className="mt-2 font-mono text-xl font-extrabold text-white tracking-widest">{p.code}</p>
-              <p className="mt-2 text-sm text-slate-300 truncate">{p.tournamentTitle}</p>
               <p className="text-xs text-slate-500 mt-0.5">{p.gameName}{p.teamName ? ` · ${p.teamName}` : ''}</p>
               <div className="mt-3 flex items-center gap-2">
                 {p.revokedAt ? <span className="text-xs text-rose-400">Révoqué</span> : <StatusBadge status={p.tournamentStatus} />}

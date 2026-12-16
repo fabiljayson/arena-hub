@@ -100,7 +100,7 @@ adminRouter.get('/tournaments', async (req, res, next) => {
     const rows = await query(
       `SELECT t.id, t.slug, t.title, t.status, t.moderation_status AS moderationStatus,
               t.is_featured AS isFeatured, t.created_at AS createdAt,
-              u.display_name AS organizerName, g.name AS gameName
+              u.display_name AS organizerName, g.name AS gameName, g.slug AS gameSlug
        FROM tournaments t JOIN users u ON u.id=t.organizer_id JOIN games g ON g.id=t.game_id
        WHERE ${where.join(' AND ')} ORDER BY t.id DESC LIMIT 200`, params);
     res.json({ data: rows });

@@ -188,7 +188,7 @@ export async function listMine(userId: number) {
   return query(
     `SELECT r.id, r.status, r.kind, r.player_tag AS playerTag, r.contact, r.registered_at AS registeredAt,
             r.cancelled_at AS cancelledAt, t.id AS tournamentId, t.slug AS tournamentSlug, t.title AS tournamentTitle,
-            t.status AS tournamentStatus, t.starts_at AS startsAt, g.name AS gameName,
+            t.status AS tournamentStatus, t.starts_at AS startsAt, g.name AS gameName, g.slug AS gameSlug,
             pp.code AS passCode, pp.revoked_at AS passRevokedAt,
             tm.name AS teamName, tm.tag AS teamTag
      FROM registrations r

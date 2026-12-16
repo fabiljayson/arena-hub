@@ -6,6 +6,7 @@ import type {
 import { PageHeader, ErrorBox, EmptyState, inputCls, selectCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
 import { Button, DashTabs, SkeletonTable, StatCard, useToast } from '../../components/primitives';
+import { GameArt } from '../../lib/gameAssets';
 
 function msg(e: unknown) {
   return e instanceof ApiRequestError ? e.apiError.message : 'Une erreur est survenue';
@@ -198,8 +199,13 @@ function TournamentsTab() {
           {items.map((t) => (
             <tr key={t.id} className="border-t border-white/5">
               <td className="px-4 py-2.5">
-                <p className="text-slate-200 font-medium">{t.title}</p>
-                <p className="text-xs text-slate-500">{t.gameName}</p>
+                <div className="flex items-center gap-2.5">
+                  <GameArt slug={t.gameSlug} name={t.gameName} variant="thumb" className="w-9 h-9 rounded-md border border-white/10 shrink-0" imgClassName="object-cover" />
+                  <div>
+                    <p className="text-slate-200 font-medium">{t.title}</p>
+                    <p className="text-xs text-slate-500">{t.gameName}</p>
+                  </div>
+                </div>
               </td>
               <td className="px-4 py-2.5 text-slate-300">{t.organizerName}</td>
               <td className="px-4 py-2.5"><StatusBadge status={t.status} /></td>

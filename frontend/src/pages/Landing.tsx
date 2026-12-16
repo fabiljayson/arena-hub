@@ -6,6 +6,7 @@ import type { Game, Paginated, Platform, TournamentSummary } from '../types';
 import { TournamentCard, StatusBadge } from '../components/chrome';
 import { ErrorBox } from '../components/ui';
 import { Reveal, SkeletonCard } from '../components/primitives';
+import { GameArt } from '../lib/gameAssets';
 
 const STEPS = [
   { icon: Users, title: 'Inscrivez-vous', desc: 'Choisissez un tournoi, renseignez votre pseudo en jeu et validez. Les places sont garanties par notre système transactionnel.' },
@@ -105,6 +106,9 @@ export default function Landing() {
               {/* halo décoratif */}
               <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-indigo-600/25 blur-[90px] group-hover:bg-indigo-500/35 transition-colors duration-500" aria-hidden="true" />
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_left,rgba(99,102,241,0.18),transparent_55%)]" aria-hidden="true" />
+              <GameArt slug={spotlight.gameSlug} name={spotlight.gameName} variant="banner"
+                className="absolute inset-y-0 right-0 w-full sm:w-3/5 opacity-30 sm:opacity-40 [mask-image:linear-gradient(to_right,transparent,black_35%)]"
+                imgClassName="object-cover object-right transition-transform duration-700 group-hover:scale-105" />
               <div className="relative p-8 sm:p-12 lg:p-14">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gold-400">

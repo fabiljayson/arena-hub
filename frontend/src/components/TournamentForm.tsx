@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import type { Game, Platform, TournamentDetail } from '../types';
 import { Field, inputCls, ErrorBox } from './ui';
 import { Button } from './primitives';
+import { GameArt } from '../lib/gameAssets';
 
 export interface TournamentFormValue {
   title: string; gameId: string; platformId: string; subtitle: string; description: string;
@@ -126,6 +127,12 @@ export function TournamentForm({
             <select className={`${sel} w-full`} required value={form.gameId} onChange={set('gameId')}>
               <option value="">—</option>{games.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
+            {(() => {
+              const g = games.find((x) => String(x.id) === form.gameId);
+              return g ? (
+                <GameArt slug={g.slug} name={g.name} variant="thumb" className="mt-2 h-16 w-16 rounded-lg border border-white/10" imgClassName="object-cover" />
+              ) : null;
+            })()}
           </Field>
           <Field label="Plateforme">
             <select className={`${sel} w-full`} required value={form.platformId} onChange={set('platformId')}>
