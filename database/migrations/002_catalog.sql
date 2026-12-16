@@ -1,0 +1,18 @@
+-- 002_catalog.sql — jeux, plateformes
+
+CREATE TABLE IF NOT EXISTS games (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name        VARCHAR(120) NOT NULL UNIQUE,
+  slug        VARCHAR(120) NOT NULL UNIQUE,
+  description VARCHAR(500) NULL,
+  image_url   VARCHAR(500) NULL,
+  active      TINYINT(1) NOT NULL DEFAULT 1,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS platforms (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name        VARCHAR(60) NOT NULL UNIQUE,           -- PC | Console | Mobile | Crossplay
+  slug        VARCHAR(60) NOT NULL UNIQUE,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;

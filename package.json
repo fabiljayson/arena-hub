@@ -1,6 +1,7 @@
 {
   "name": "arena-hub",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "description": "ARENA HUB — tournament & competition management platform",
   "scripts": {
