@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, ApiRequestError } from '../../lib/api';
-import { LogOut } from 'lucide-react';
+import {
+  BarChart3, Flag, History, LogOut, ShieldCheck, Trophy, UserCheck, Users,
+} from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import type {
   AdminTournament, AdminUser, Analytics, AuditLog, OrgApplication, Paginated, Report,
 } from '../../types';
-import { PageHeader, ErrorBox, EmptyState, inputCls, selectCls } from '../../components/ui';
+import { ErrorBox, EmptyState, inputCls, selectCls } from '../../components/ui';
 import { StatusBadge } from '../../components/chrome';
-import { Button, DashShell, SkeletonTable, StatCard, useToast, useBodyClass } from '../../components/primitives';
+import { Button, SkeletonTable, StatCard, useToast, useBodyClass } from '../../components/primitives';
 import { GameArt } from '../../lib/gameAssets';
 
 function msg(e: unknown) {
@@ -331,35 +334,92 @@ function AuditTab() {
 
 // ── Page ────────────────────────────────────────────────────────────
 const TABS = [
-  { id: 'overview', label: 'Vue d\'ensemble' },
-  { id: 'users', label: 'Utilisateurs' },
-  { id: 'applications', label: 'Candidatures' },
-  { id: 'tournaments', label: 'Tournois' },
-  { id: 'reports', label: 'Signalements' },
-  { id: 'audit', label: 'Journal d\'audit' },
+  { id: 'overview', label: 'Vue d\'ensemble', desc: 'Analytics plateforme', icon: BarChart3 },
+  { id: 'users', label: 'Utilisateurs', desc: 'Comptes & statuts', icon: Users },
+  { id: 'applications', label: 'Candidatures', desc: 'Demandes organisateur', icon: UserCheck },
+  { id: 'tournaments', label: 'Tournois', desc: 'Modération des concours', icon: Trophy },
+  { id: 'reports', label: 'Signalements', desc: 'Signalements joueurs', icon: Flag },
+  { id: 'audit', label: 'Journal d\'audit', desc: 'Traçabilité admin', icon: History },
 ] as const;
 
 export default function AdminDashboard() {
   useBodyClass('bg-solid');
   const { logout } = useAuth();
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('overview');
+  const active = TABS.find((t) => t.id === tab) ?? TABS[0];
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <PageHeader title="Administration" subtitle="Modération, utilisateurs et analytics plateforme." />
-      <DashShell tabs={TABS} active={tab} onChange={setTab} accent="gold" footer={(
-        <button onClick={logout} className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-rose-300 hover:bg-rose-500/[0.06] transition-colors w-full text-left">
-          <LogOut size={15} /> Déconnexion
-        </button>
-      )}>
-        <div key={tab} className="page-enter">
-          {tab === 'overview' && <OverviewTab />}
-          {tab === 'users' && <UsersTab />}
-          {tab === 'applications' && <ApplicationsTab />}
-          {tab === 'tournaments' && <TournamentsTab />}
-          {tab === 'reports' && <ReportsTab />}
-          {tab === 'audit' && <AuditTab />}
+      <div className="rounded-3xl border border-gold-500/30 bg-arena-card/80 backdrop-blur overflow-hidden shadow-2xl">
+        {/* En-tête du studio admin */}
+        <div className="p-5 sm:p-6 border-b border-white/10 bg-gold-500/[0.06] flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gold-500 text-arena-bg flex items-center justify-center shadow-lg shadow-gold-500/25">
+              <ShieldCheck size={20} />
+            </div>
+            <div>
+              <h1 className="font-display text-xl font-bold text-white">Administration</h1>
+              <p className="text-xs text-gold-300">Modération, utilisateurs et analytics plateforme</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link to="/tableau-de-bord"
+              className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">
+              ← Espace joueur
+            </Link>
+            <button onClick={logout}
+              className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-semibold text-rose-300 transition flex items-center gap-1.5">
+              <LogOut size={14} /> Déconnexion
+            </button>
+          </div>
         </div>
-      </DashShell>
+
+        {/* Corps : modules à gauche / panneau actif à droite */}
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-white/10 p-5 space-y-4 bg-arena-bg/40">
+            <h2 className="font-display font-bold text-sm uppercase tracking-wider text-slate-400">Modules</h2>
+            <div className="space-y-2.5">
+              {TABS.map((t) => {
+                const Icon = t.icon;
+                const isActive = t.id === tab;
+                return (
+                  <button key={t.id} onClick={() => setTab(t.id)}
+                    className={`w-full p-3.5 rounded-2xl border text-left transition flex items-center gap-3 ${
+                      isActive
+                        ? 'border-gold-500/50 bg-gold-500/10'
+                        : 'border-white/10 bg-arena-card hover:border-gold-500/30'
+                    }`}>
+                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isActive ? 'bg-gold-500/20 text-gold-300' : 'bg-white/5 text-slate-400'}`}>
+                      <Icon size={16} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className={`block font-display font-bold text-sm truncate ${isActive ? 'text-white' : 'text-slate-300'}`}>{t.label}</span>
+                      <span className="block text-xs text-slate-500 truncate">{t.desc}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-8 p-5 sm:p-6">
+            <div key={tab} className="page-enter">
+              <div className="mb-5">
+                <h3 className="font-display text-lg font-bold text-white flex items-center gap-2">
+                  <active.icon size={18} className="text-gold-400" /> {active.label}
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">{active.desc}</p>
+              </div>
+              {tab === 'overview' && <OverviewTab />}
+              {tab === 'users' && <UsersTab />}
+              {tab === 'applications' && <ApplicationsTab />}
+              {tab === 'tournaments' && <TournamentsTab />}
+              {tab === 'reports' && <ReportsTab />}
+              {tab === 'audit' && <AuditTab />}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
