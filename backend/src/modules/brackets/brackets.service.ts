@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import { query, queryOne, transaction, txQuery, txQueryOne } from '../../database/pool.js';
-import { notFound, unprocessable } from '../../utils/httpError.js';
+import { forbidden, notFound, unprocessable } from '../../utils/httpError.js';
 import { auditLog } from '../../services/audit.service.js';
 import { generateBracket, type Bracket, type BracketSide, type SeedingMethod } from './bracket.js';
 import { ensureBracketProgress } from '../matches/matches.service.js';
@@ -212,19 +212,34 @@ export async function confirmBracket(tournamentId: number, userId: number, req: 
   return result;
 }
 
-/** Dernier bracket (draft ou confirmed) + matchs matérialisés pour visualisation. */
-export async function getBracket(tournamentId: number) {
+/**
+ * Dernier bracket + matchs matérialisés pour visualisation.
+ * Public pour les brackets confirmés/superseded ; un draft n'est visible
+ * que par l'organisateur (ou un admin).
+ */
+export async function getBracket(
+  tournamentId: number,
+  viewer?: { id: number; roles: string[] } | null,
+) {
   await ensureBracketProgress(tournamentId);
   const bracket = await queryOne<{
     id: number; version: number; status: string; seeding_method: string;
     participant_count: number; bracket_size: number; rounds: number;
     payload: unknown; confirmed_at: string | null; created_at: string;
+    organizer_id: number;
   }>(
-    `SELECT id, version, status, seeding_method, participant_count, bracket_size, rounds,
-            payload, confirmed_at, created_at
-     FROM tournament_brackets WHERE tournament_id = ?
-     ORDER BY (status='draft') DESC, version DESC LIMIT 1`, [tournamentId]);
+    `SELECT b.id, b.version, b.status, b.seeding_method, b.participant_count,
+            b.bracket_size, b.rounds, b.payload, b.confirmed_at, b.created_at,
+            t.organizer_id
+     FROM tournament_brackets b
+     JOIN tournaments t ON t.id = b.tournament_id
+     WHERE b.tournament_id = ?
+     ORDER BY (b.status='draft') DESC, b.version DESC LIMIT 1`, [tournamentId]);
   if (!bracket) return null;
+  if (bracket.status === 'draft' &&
+      (!viewer || (viewer.id !== bracket.organizer_id && !viewer.roles.includes('admin')))) {
+    throw forbidden('Bracket non visible');
+  }
 
   const matches = bracket.status === 'confirmed' || bracket.status === 'superseded'
     ? await query<{

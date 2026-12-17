@@ -8,6 +8,7 @@ import { StatusBadge } from '../components/chrome';
 import { ErrorBox, EmptyState, inputCls, Field, selectCls } from '../components/ui';
 import { Button, Reveal, SkeletonTable, useToast } from '../components/primitives';
 import { GameArt } from '../lib/gameAssets';
+import { BracketBoard, apiMatchesToGroups, type ApiBracketMatch } from '../components/bracket';
 
 const FORMAT_LABELS: Record<string, string> = {
   single_elimination: 'Élimination simple',
@@ -41,6 +42,31 @@ function DetailSkeleton() {
   );
 }
 
+// ── Tableau public (bracket confirmé) ───────────────────────────────
+interface BracketResponse {
+  status: string;
+  version: number;
+  matches: ApiBracketMatch[];
+}
+
+function BracketTab({ tournamentId }: { tournamentId: number }) {
+  const [data, setData] = useState<BracketResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    api<BracketResponse>(`/tournaments/${tournamentId}/bracket`)
+      .then(setData).catch(() => setData(null)).finally(() => setLoading(false));
+  }, [tournamentId]);
+  if (loading) return <SkeletonTable />;
+  if (!data || data.status !== 'confirmed' || !data.matches?.length) {
+    return <EmptyState title="Tableau pas encore publié" hint="Le tableau apparaîtra ici une fois généré par l'organisateur." />;
+  }
+  return (
+    <div className="rounded-2xl border border-white/10 bg-arena-card/60 p-5">
+      <BracketBoard groups={apiMatchesToGroups(data.matches)} compact />
+    </div>
+  );
+}
+
 export default function TournamentDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
@@ -48,7 +74,7 @@ export default function TournamentDetail() {
   const [t, setT] = useState<TD | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
-  const [tab, setTab] = useState<'apercu' | 'regles' | 'horaires' | 'resultats'>('apercu');
+  const [tab, setTab] = useState<'apercu' | 'regles' | 'horaires' | 'tableau' | 'resultats'>('apercu');
   const [myTeams, setMyTeams] = useState<Team[]>([]);
   const [reg, setReg] = useState({ playerTag: '', contact: '', teamId: '' });
   const [regBusy, setRegBusy] = useState(false);
@@ -95,6 +121,7 @@ export default function TournamentDetail() {
     { id: 'apercu', label: 'Aperçu' },
     { id: 'regles', label: `Règles (${t.rules.length})` },
     { id: 'horaires', label: `Horaires (${t.schedule.length})` },
+    { id: 'tableau', label: 'Tableau' },
     { id: 'resultats', label: `Résultats (${t.results.length})` },
   ] as const;
 
@@ -271,6 +298,7 @@ export default function TournamentDetail() {
             </div>
           ) : <EmptyState title="Aucun horaire publié" />
         )}
+        {tab === 'tableau' && <BracketTab tournamentId={t.id} />}
         {tab === 'resultats' && (
           t.results.length ? (
             <div className="rounded-2xl border border-white/10 overflow-hidden">

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { authenticate } from '../../middleware/auth.js';
+import { authenticate, optionalAuth } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { queryOne } from '../../database/pool.js';
 import { forbidden, notFound } from '../../utils/httpError.js';
@@ -54,13 +54,12 @@ bracketsRouter.post('/tournaments/:id/bracket/confirm', authenticate, async (req
   } catch (e) { next(e); }
 });
 
-// Dernier bracket + matchs (organisateur pour draft, tous sinon)
-bracketsRouter.get('/tournaments/:id/bracket', authenticate, async (req, res, next) => {
+// Dernier bracket + matchs — public si confirmé, draft réservé à l'organisateur
+bracketsRouter.get('/tournaments/:id/bracket', optionalAuth, async (req, res, next) => {
   try {
     const tid = Number(req.params.id);
     if (!Number.isInteger(tid)) throw notFound('Tournoi introuvable');
-    await assertOrganizer(req, tid);
-    const data = await svc.getBracket(tid);
+    const data = await svc.getBracket(tid, req.user ?? null);
     res.json({ data });
   } catch (e) { next(e); }
 });

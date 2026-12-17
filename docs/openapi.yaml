@@ -819,6 +819,14 @@ paths:
       responses:
         '200': { description: Résultats publiés }
 
+  /matches/me:
+    get:
+      tags: [matches]
+      summary: Mes matchs (joueur ou membre d'équipe) — adversaire, score, statut
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Liste des matchs du participant courant }
+
   /matches/{id}:
     patch:
       tags: [matches]

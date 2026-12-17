@@ -252,6 +252,35 @@ export interface MatchDispute {
   createdAt: string;
 }
 
+export interface MyMatchOpponent {
+  side: number;
+  type: 'user' | 'team';
+  userId: number | null;
+  teamId: number | null;
+  name: string;
+  tag?: string | null;
+  score?: number | null;
+  result?: 'win' | 'loss' | 'draw' | null;
+}
+
+export interface MyMatch {
+  matchId: number;
+  tournamentId: number;
+  tournamentTitle: string;
+  tournamentStatus: string;
+  roundNumber: number;
+  position: number;
+  label?: string | null;
+  status: string;
+  scheduledAt?: string | null;
+  validatedAt?: string | null;
+  mySide: number;
+  myScore?: number | null;
+  myResult?: 'win' | 'loss' | 'draw' | null;
+  opponent?: MyMatchOpponent | null;
+  openDisputes: number;
+}
+
 export interface RankingEntry {
   entityType: 'user' | 'team';
   entityId: number;

@@ -177,3 +177,26 @@ Appelée avant chaque lecture de matchs (`GET /tournaments/:id/matches`,
 - MatchesPanel : bouton « Forfait » (choix du côté), « Valider »,
   badge litiges + panneau `MatchDisputes` (résolution avec note),
   badge « validé », statuts match (Programmé/En direct/Forfait/Annulé).
+
+---
+
+# Phase T5 — Vue joueur
+
+## Endpoint
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/matches/me` | matchs du participant courant (direct ou via équipe) : tournoi, tour, adversaire (nom/tag/score/résultat), mon score/résultat, `openDisputes`, `validatedAt` |
+
+- Appelle `ensureBracketProgress` sur chaque tournoi concerné avant lecture.
+- `GET /tournaments/:id/bracket` est désormais **public** pour les brackets
+  `confirmed`/`superseded` (`optionalAuth`) ; un `draft` retourne 403 sauf
+  pour l'organisateur/admin.
+
+## Frontend
+
+- `PlayerDashboard` : nouvel onglet « Matchs » (premier) — groupes
+  « À venir » / « Résultats », adversaire, score, badges litige/statut,
+  bouton « Contester ce résultat » (formulaire motif → `POST /matches/:id/dispute`).
+- `TournamentDetail` : onglet « Tableau » affichant le `BracketBoard`
+  public dès que le bracket est confirmé.

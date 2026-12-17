@@ -310,6 +310,74 @@ async function recomputeRankings(
     [tournamentId]);
 }
 
+// ── "Mes matchs" (vue joueur, T5) ───────────────────────────────────
+export async function listMyMatches(userId: number) {
+  // Résout d'abord les BYE/avancements en attente sur les tournois concernés
+  const tids = await query<{ tournament_id: number }>(
+    `SELECT DISTINCT m.tournament_id FROM match_participants mp
+     JOIN matches m ON m.id = mp.match_id
+     WHERE (mp.participant_type = 'user' AND mp.user_id = ?)
+        OR (mp.participant_type = 'team' AND mp.team_id IN (
+             SELECT team_id FROM team_members WHERE user_id = ? AND status = 'active'))`,
+    [userId, userId]);
+  for (const t of tids) await ensureBracketProgress(Number(t.tournament_id));
+
+  const rows = await query<{
+    matchId: number; tournamentId: number; tournamentTitle: string; tournamentStatus: string;
+    roundNumber: number; position: number; label: string | null; status: string;
+    scheduledAt: string | null; validatedAt: string | null;
+    mySide: number; myScore: number | null; myResult: string | null;
+    oppSide: number | null; oppType: string | null; oppUserId: number | null; oppTeamId: number | null;
+    oppUserName: string | null; oppTeamName: string | null; oppTeamTag: string | null;
+    oppScore: number | null; oppResult: string | null;
+    openDisputes: number;
+  }>(
+    `SELECT m.id AS matchId, m.tournament_id AS tournamentId, t.title AS tournamentTitle,
+            t.status AS tournamentStatus,
+            m.round_number AS roundNumber, m.position, m.label, m.status,
+            m.scheduled_at AS scheduledAt, m.validated_at AS validatedAt,
+            mp.side AS mySide, mp.score AS myScore, mp.result AS myResult,
+            opp.side AS oppSide, opp.participant_type AS oppType,
+            opp.user_id AS oppUserId, opp.team_id AS oppTeamId,
+            COALESCE(ou.display_name, ou.username) AS oppUserName,
+            ot.name AS oppTeamName, ot.tag AS oppTeamTag,
+            opp.score AS oppScore, opp.result AS oppResult,
+            (SELECT COUNT(*) FROM match_disputes d
+             WHERE d.match_id = m.id AND d.status = 'open') AS openDisputes
+     FROM match_participants mp
+     JOIN matches m ON m.id = mp.match_id
+     JOIN tournaments t ON t.id = m.tournament_id AND t.deleted_at IS NULL
+     LEFT JOIN match_participants opp ON opp.match_id = m.id AND opp.side <> mp.side
+     LEFT JOIN users ou ON ou.id = opp.user_id
+     LEFT JOIN teams ot ON ot.id = opp.team_id
+     WHERE (mp.participant_type = 'user' AND mp.user_id = ?)
+        OR (mp.participant_type = 'team' AND mp.team_id IN (
+             SELECT team_id FROM team_members WHERE user_id = ? AND status = 'active'))
+     ORDER BY m.scheduled_at IS NULL, m.scheduled_at, m.id`,
+    [userId, userId]);
+
+  return rows.map((r) => ({
+    matchId: Number(r.matchId), tournamentId: Number(r.tournamentId),
+    tournamentTitle: r.tournamentTitle, tournamentStatus: r.tournamentStatus,
+    roundNumber: Number(r.roundNumber), position: Number(r.position),
+    label: r.label, status: r.status,
+    scheduledAt: r.scheduledAt, validatedAt: r.validatedAt,
+    mySide: Number(r.mySide), myScore: r.myScore == null ? null : Number(r.myScore),
+    myResult: r.myResult,
+    opponent: r.oppSide == null ? null : {
+      side: Number(r.oppSide),
+      type: r.oppType,
+      userId: r.oppUserId == null ? null : Number(r.oppUserId),
+      teamId: r.oppTeamId == null ? null : Number(r.oppTeamId),
+      name: r.oppType === 'team' ? (r.oppTeamName ?? `Équipe #${r.oppTeamId}`) : (r.oppUserName ?? `Joueur #${r.oppUserId}`),
+      tag: r.oppTeamTag,
+      score: r.oppScore == null ? null : Number(r.oppScore),
+      result: r.oppResult,
+    },
+    openDisputes: Number(r.openDisputes),
+  }));
+}
+
 // ── Résultats officiels (podium) ────────────────────────────────────
 export async function publishResults(
   userId: number, tournamentId: number,

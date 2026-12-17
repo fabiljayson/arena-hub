@@ -48,6 +48,12 @@ tournamentMatchesRouter.put('/:id/results', authenticate, validate(publishResult
 // ── Routes match individuel ────────────────────────────────────────
 export const matchesRouter = Router();
 
+matchesRouter.get('/me', authenticate, async (req, res, next) => {
+  try {
+    res.json({ data: await svc.listMyMatches(req.user!.id) });
+  } catch (e) { next(e); }
+});
+
 matchesRouter.patch('/:id', authenticate, validate(updateMatchSchema), async (req, res, next) => {
   try {
     res.json({ data: await svc.updateMatch(

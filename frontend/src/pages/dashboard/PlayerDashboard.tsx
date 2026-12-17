@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ticket, Users, Bell, User as UserIcon, LogOut, Check, X, Copy, ShieldCheck } from 'lucide-react';
+import { Ticket, Users, Bell, User as UserIcon, LogOut, Check, X, Copy, ShieldCheck, Swords } from 'lucide-react';
 import { api, ApiRequestError } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import type {
-  Game, Notification, PlayerPass, Registration, Team, TeamDetail, TeamInvitation,
+  Game, MyMatch, Notification, PlayerPass, Registration, Team, TeamDetail, TeamInvitation,
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { RegistrationStatusBadge, StatusBadge } from '../../components/chrome';
@@ -308,6 +308,100 @@ function NotificationsTab() {
   );
 }
 
+// ── Mes matchs (T5) ─────────────────────────────────────────────────
+function MatchCard({ m, onChanged }: { m: MyMatch; onChanged: () => void }) {
+  const [disputing, setDisputing] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const done = ['completed', 'walkover'].includes(m.status);
+  const oppScore = m.opponent?.score ?? null;
+  const oppName = m.opponent ? `${m.opponent.name}${m.opponent.tag ? ` (${m.opponent.tag})` : ''}` : '—';
+
+  async function submitDispute(e: React.FormEvent) {
+    e.preventDefault();
+    if (reason.trim().length < 5) { toast('error', 'Décrivez le problème (5 caractères min).'); return; }
+    setBusy(true);
+    try {
+      await api(`/matches/${m.matchId}/dispute`, { method: 'POST', body: { reason: reason.trim() } });
+      toast('success', 'Litige envoyé à l\'organisateur.');
+      setDisputing(false); setReason(''); onChanged();
+    } catch (err) { toast('error', msg(err)); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="rounded-xl border border-white/10 bg-arena-card/60 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <Link to={`/tournois/${m.tournamentId}`} className="font-semibold text-white text-sm hover:text-indigo-300 transition-colors">
+            {m.tournamentTitle}
+          </Link>
+          <p className="text-xs text-slate-500">
+            {m.label ?? `Tour ${m.roundNumber} · Match ${m.position}`}
+            {m.scheduledAt && !done ? ` · ${new Date(m.scheduledAt).toLocaleString('fr-FR')}` : ''}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {m.openDisputes > 0 && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-rose-500/15 text-rose-300 border-rose-500/30">
+              <Swords size={11} /> litige
+            </span>
+          )}
+          <StatusBadge status={m.status} />
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+        <div className="min-w-0">
+          <p className={`font-medium truncate ${m.myResult === 'win' ? 'text-emerald-300' : m.myResult === 'loss' ? 'text-rose-300' : 'text-slate-200'}`}>
+            Vous <span className="text-slate-500">vs</span> {oppName}
+            {m.opponent?.type === 'team' && <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-300/70">équipe</span>}
+          </p>
+        </div>
+        {done && m.myScore != null && (
+          <p className="font-mono font-bold text-white tabular-nums">
+            {m.myScore} – {oppScore ?? '—'}
+          </p>
+        )}
+      </div>
+      {done && m.openDisputes === 0 && (
+        <div className="mt-2">
+          {disputing ? (
+            <form onSubmit={submitDispute} className="flex flex-wrap gap-2">
+              <input className={`${inputCls} flex-1 min-w-48 !py-1.5 text-sm`} placeholder="Motif de la contestation…"
+                value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
+              <Button type="submit" size="sm" variant="ghost" className="!border-rose-500/40 !text-rose-300" disabled={busy}>
+                {busy ? '…' : 'Envoyer'}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setDisputing(false)}>Annuler</Button>
+            </form>
+          ) : (
+            <button onClick={() => setDisputing(true)} className="text-xs text-slate-500 hover:text-rose-300 transition-colors">
+              Contester ce résultat
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MatchesTab() {
+  const { data, loading, error, reload } = useTab(() => api<MyMatch[]>('/matches/me'));
+  if (loading) return <SkeletonTable />;
+  if (error) return <ErrorBox error={error} onRetry={reload} />;
+  if (!data?.length) return <EmptyState title="Aucun match" hint="Vos matchs apparaîtront ici une fois le tableau généré." />;
+  const upcoming = data.filter((m) => ['scheduled', 'live'].includes(m.status));
+  const done = data.filter((m) => !['scheduled', 'live'].includes(m.status));
+  const group = (title: string, items: MyMatch[]) => items.length ? (
+    <div>
+      <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-2">{title} ({items.length})</h3>
+      <div className="space-y-3">{items.map((m) => <MatchCard key={m.matchId} m={m} onChanged={reload} />)}</div>
+    </div>
+  ) : null;
+  return <div className="space-y-6">{group('À venir', upcoming)}{group('Résultats', done)}</div>;
+}
+
 // ── Profil ──────────────────────────────────────────────────────────
 function ProfileTab() {
   const { user, refreshUser } = useAuth();
@@ -354,6 +448,7 @@ function ProfileTab() {
 
 // ── Page ────────────────────────────────────────────────────────────
 const TABS = [
+  { id: 'matchs', label: 'Matchs', icon: Swords },
   { id: 'inscriptions', label: 'Inscriptions', icon: Ticket },
   { id: 'pass', label: 'Player Pass', icon: Ticket },
   { id: 'equipes', label: 'Équipes', icon: Users },
@@ -365,7 +460,7 @@ const TABS = [
 export default function PlayerDashboard() {
   useBodyClass('bg-solid');
   const { user, logout } = useAuth();
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('inscriptions');
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('matchs');
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -388,6 +483,7 @@ export default function PlayerDashboard() {
         </div>
       )}>
         <div key={tab} className="page-enter">
+          {tab === 'matchs' && <MatchesTab />}
           {tab === 'inscriptions' && <RegistrationsTab />}
           {tab === 'pass' && <PassTab />}
           {tab === 'equipes' && <TeamsTab />}
