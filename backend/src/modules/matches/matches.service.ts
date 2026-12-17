@@ -209,7 +209,7 @@ export async function updateMatch(userId: number, matchId: number, input: Record
 export async function deleteMatch(userId: number, matchId: number, isAdmin: boolean, req: import('express').Request) {
   const m = await getMatchForOrganizer(userId, matchId, isAdmin);
   assertBracketEditable(m.tournament);
-  if (['completed', 'void'].includes(m.status)) {
+  if (['completed', 'walkover', 'void'].includes(m.status)) {
     throw unprocessable('Un match terminé ou annulé ne peut pas être supprimé');
   }
   await query('DELETE FROM matches WHERE id = ?', [matchId]);
@@ -228,12 +228,17 @@ export async function submitResult(
   if (!RESULT_STATUSES.includes(t.status)) {
     throw unprocessable(`Résultats saisissables uniquement pendant « in_progress » (actuel : ${t.status})`);
   }
-  if (m.status === 'void') throw unprocessable('Match annulé');
+  if (!['scheduled', 'live'].includes(m.status)) {
+    throw unprocessable(`Résultat impossible sur un match « ${m.status} »`);
+  }
 
   const { participantIds } = await transaction(async (conn) => {
     const locked = await txQuery<{ status: string }>(
       conn, 'SELECT status FROM matches WHERE id = ? FOR UPDATE', [matchId]);
     if (!locked.length) throw notFound('Match introuvable');
+    if (!['scheduled', 'live'].includes(locked[0].status)) {
+      throw unprocessable(`Résultat impossible sur un match « ${locked[0].status} »`);
+    }
 
     const parts = await txQuery<{
       side: number; participant_type: 'user' | 'team'; user_id: number | null; team_id: number | null;

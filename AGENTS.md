@@ -2,35 +2,64 @@
 
 ## Project
 
-- Static HTML/CSS website.
-- Site language: fr.
+Arena Hub — plateforme de tournois esport. Monorepo :
 
-## Development
+- `frontend/` — React 18 + TypeScript + Vite + Tailwind + React Router + Lucide.
+- `backend/` — Express + TypeScript + Zod + mysql2/promise + JWT.
+- `database/` — migrations SQL numérotées + runner.
 
-- Open `index.html` with Live Server or press F5 to preview locally.
-- Edit HTML and CSS directly; no compilation step required.
+Site language: fr (UI et messages d'erreur en français).
 
-## File structure
+## Commands
 
-- HTML files: `index.html`
-- CSS files: `style.css`
+```bash
+npm run build -w backend     # tsc backend
+npm run build -w frontend    # tsc + vite build
+npm run test -w backend      # vitest + supertest sur arena_hub_test
+npm run db:migrate           # alias node database/migrate.js
+npm run db:rollback          # rollback via database/migrations/down/
+node database/migrate.js     # applique les migrations en attente
+DB_NAME=arena_hub_test node database/migrate.js   # idem sur la base de test
+```
 
-## Source entry points
+`node_modules` est un symlink vers `~/Projects/CineHD-main/node_modules` —
+ne pas lancer `npm install`.
 
-- `index.html` (1514 lines) — Vite-powered, loads scripts.
+## Conventions
 
-## Key Conventions
+- Backend : modules par domaine dans `backend/src/modules/<domaine>/`
+  (`*.routes.ts`, `*.service.ts`, `*.validators.ts` Zod), pool mysql2
+  (`query`/`queryOne`/`transaction`/`txQuery`), erreurs via
+  `utils/httpError.ts` (`notFound`, `unprocessable`, `forbidden`…).
+- MySQL retourne `version`/`id` en string → caster avec `Number()`.
+- Jamais d'email ni d'appel externe dans une transaction : utiliser
+  `enqueueEmail` (outbox `notification_jobs`, worker in-process dans
+  `services/jobQueue.service.ts`).
+- Notifications in-app : `notifyUser` / insert direct `notifications`.
+- Frontend : `api()` JSON (`lib/api.ts`), types dans `types/index.ts`,
+  primitives dans `components/primitives.tsx`, badges dans `chrome.tsx`.
+- Migrations : up dans `database/migrations/NNN_nom.sql`, rollback
+  obligatoire dans `database/migrations/down/NNN_nom.sql`.
 
-- Navigation uses anchor links to `#section-id` within `index.html`.
-- Keep assets local; no external dependencies or CDN links unless strictly necessary.
+## Tests
 
-## Comment style
+- `backend/tests/*.test.ts` — Vitest + Supertest, base `arena_hub_test`
+  (chargée via `tests/env.js`), `EMAIL_PROVIDER=log`.
+- `tests/helpers.ts` : `registerUser`, `loginUser`, `createTournament`,
+  `openRegistration`, `transition`, `getCatalogIds`, `bearer`, `api`.
 
-- Never place comments on the first two lines of a source file; start with imports or declarations.
-- Prefer concise section headings such as `// ── Constants ──` or a three-line banner for major sections so files remain easy to scan.
-- Use JSDoc blocks only when an API, intent, edge case, or constraint needs explanation; do not restate the code.
+## Moteur de tournoi (T1–T6)
 
-## Boundaries
-
-- Do not add build tools or `package.json` unless explicitly requested.
-- Do not introduce JavaScript frameworks; the project is vanilla HTML/CSS.
+- Cycle de vie : 13 statuts (`ALLOWED_TRANSITIONS` dans
+  `tournaments.service.ts`), capacity auto-close → `awaiting_review`.
+- Inscriptions : `pending/confirmed/checked_in/waitlisted/cancelled/
+  rejected/disqualified`, approval par tournoi, Player Pass, check-in.
+- Bracket : `modules/brackets/bracket.ts` (pur) + services ; preview,
+  draft idempotent, confirm versionné (`tournament_brackets`),
+  matérialisation dans `matches` + `match_participants`.
+- Matchs : `matches.service.ts` — résultats, walkovers, litiges
+  (`match_disputes`), validation, avancement auto (`advanceWinner`),
+  BYE auto-résolus (`ensureBracketProgress`), auto-complétion du
+  tournoi, rankings recalculés.
+- Doc métier : `docs/t1-participant-verification.md` ; OpenAPI :
+  `docs/openapi.yaml`.

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { rateLimit } from 'express-rate-limit';
 import { authenticate, optionalAuth } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { query } from '../../database/pool.js';
@@ -9,8 +10,17 @@ export const playerPassesRouter = Router();
 
 const verifySchema = z.object({ code: z.string().min(4).max(20) });
 
-// Vérification publique d'un Pass (anti-énumération : ne révèle que le nécessaire)
-playerPassesRouter.get('/verify', validate(verifySchema, 'query'), async (req, res, next) => {
+// Anti-énumération : le Pass est à deviner, on bride fortement la vérification
+const verifyLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: 'RATE_LIMITED', message: 'Trop de tentatives, réessayez dans une minute' } },
+});
+
+// Vérification publique d'un Pass (ne révèle que le nécessaire)
+playerPassesRouter.get('/verify', verifyLimiter, validate(verifySchema, 'query'), async (req, res, next) => {
   try {
     const { code } = req.validatedQuery as { code: string };
     res.json({ data: await verifyPass(code) });
