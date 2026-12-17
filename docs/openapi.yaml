@@ -286,8 +286,11 @@ paths:
       tags: [tournaments]
       summary: Transition de cycle de vie
       description: >-
-        Machine à états : draft→published→registration_open→registration_closed
-        →check_in→in_progress→completed→archived. Transitions invalides → 422.
+        Machine à états : draft→published→registration_open→(awaiting_review→
+        participants_verified→ready_for_bracket→bracket_generated)→check_in→
+        in_progress→completed→archived, + cancelled. La capacité max bascule
+        automatiquement registration_open→awaiting_review. Transitions invalides → 422.
+        `reason` obligatoire pour cancelled.
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -301,10 +304,29 @@ paths:
               properties:
                 status:
                   type: string
-                  enum: [draft, published, registration_open, registration_closed, check_in, in_progress, completed, archived]
+                  enum: [draft, published, registration_open, awaiting_review, registration_closed, participants_verified, ready_for_bracket, bracket_generated, check_in, in_progress, completed, archived, cancelled]
+                reason: { type: string, maxLength: 300, description: "Obligatoire pour cancelled" }
       responses:
         '200': { description: Statut mis à jour }
         '422': { description: Transition invalide }
+
+  /tournaments/{id}/close-registration:
+    post:
+      tags: [tournaments]
+      summary: Clôture manuelle des inscriptions (registration_open → registration_closed)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 300 }
+      responses:
+        '200': { description: Inscriptions clôturées, organisateur notifié }
+        '422': { description: Statut incompatible }
 
   /tournaments/{id}/register:
     post:
@@ -376,10 +398,59 @@ paths:
         '200': { description: Checké-in }
         '422': { description: Mauvais statut de tournoi }
 
-  /organizer/registrations/{id}/status:
+  /tournaments/{id}/participants:
+    get:
+      tags: [registrations]
+      summary: Participants paginés + recherche (organisateur/admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: q, in: query, schema: { type: string, maxLength: 120 }, description: "username, nom, player_tag, contact, équipe, code pass" }
+        - { name: status, in: query, schema: { type: string, enum: [pending, confirmed, checked_in, waitlisted, cancelled, rejected, disqualified] } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        '200': { description: "{ items, total, page, limit }" }
+        '401': { description: Non authentifié }
+        '403': { description: Non propriétaire }
+
+  /tournaments/{id}/participants/export:
+    get:
+      tags: [registrations]
+      summary: Export CSV des participants (organisateur/admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Fichier CSV (text/csv) }
+        '401': { description: Non authentifié }
+        '403': { description: Non propriétaire }
+
+  /tournaments/{id}/check-in:
+    post:
+      tags: [registrations]
+      summary: Check-in en lot pour un tournoi (organisateur)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registrationIds]
+              properties:
+                registrationIds: { type: array, items: { type: integer }, maxItems: 500 }
+                method: { type: string, enum: [manual, qr, code], default: manual }
+      responses:
+        '200': { description: "{ results: [{id, ok, error?}], checkedIn }" }
+        '403': { description: Non propriétaire }
+
+  /registrations/{id}/status:
     patch:
       tags: [registrations]
-      summary: Change le statut d'une inscription (registered/waitlisted/rejected/cancelled)
+      summary: Change le statut d'une inscription (alias de /organizer/registrations/{id}/status)
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -391,9 +462,32 @@ paths:
               type: object
               required: [status]
               properties:
-                status: { type: string, enum: [registered, waitlisted, rejected, cancelled] }
+                status: { type: string, enum: [pending, confirmed, waitlisted, cancelled, rejected, disqualified] }
+                reason: { type: string, maxLength: 500, description: "Obligatoire pour rejected/disqualified" }
       responses:
-        '200': { description: Statut mis à jour }
+        '200': { description: "Statut mis à jour, joueur notifié (+ email en file)" }
+        '400': { description: Motif manquant pour rejected/disqualified }
+
+  /organizer/registrations/{id}/status:
+    patch:
+      tags: [registrations]
+      summary: Change le statut d'une inscription — approved/rejected(reason)/cancelled/disqualified(reason)/pending/waitlisted
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [pending, confirmed, waitlisted, rejected, cancelled, disqualified] }
+                reason: { type: string, maxLength: 500, description: "Obligatoire pour rejected/disqualified" }
+      responses:
+        '200': { description: "Statut mis à jour, joueur notifié (+ email en file)" }
+        '400': { description: Motif manquant pour rejected/disqualified }
 
   /player-passes/verify:
     get:
@@ -878,6 +972,10 @@ components:
         entryFeeCents: { type: integer, minimum: 0, default: 0 }
         currency: { type: string, minLength: 3, maxLength: 3, default: XOF }
         paymentsRequired: { type: boolean, default: false }
+        registrationApprovalRequired: { type: boolean, default: false, description: "Inscriptions en 'pending' jusqu'à approbation" }
+        checkInRequired: { type: boolean, default: false }
+        checkInOpensAt: { type: string, format: date-time, nullable: true }
+        checkInClosesAt: { type: string, format: date-time, nullable: true }
         registrationOpensAt: { type: string, format: date-time, nullable: true }
         registrationClosesAt: { type: string, format: date-time, nullable: true }
         startsAt: { type: string, format: date-time, nullable: true }

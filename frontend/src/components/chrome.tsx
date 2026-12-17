@@ -6,9 +6,33 @@ import { GameArt } from '../lib/gameAssets';
 
 const STATUS_LABELS: Record<string, string> = {
   draft: 'Brouillon', published: 'Publié', registration_open: 'Inscriptions ouvertes',
-  registration_closed: 'Inscriptions closes', check_in: 'Check-in', in_progress: 'En cours',
-  completed: 'Terminé', archived: 'Archivé',
+  awaiting_review: 'En revue', registration_closed: 'Inscriptions closes',
+  participants_verified: 'Participants vérifiés', ready_for_bracket: 'Prêt pour le tableau',
+  bracket_generated: 'Tableau généré', check_in: 'Check-in', in_progress: 'En cours',
+  completed: 'Terminé', archived: 'Archivé', cancelled: 'Annulé',
 };
+
+const REG_STATUS_LABELS: Record<string, string> = {
+  pending: 'En attente', confirmed: 'Confirmé', checked_in: 'Check-in fait',
+  waitlisted: 'Liste d\'attente', cancelled: 'Annulé', rejected: 'Rejeté', disqualified: 'Disqualifié',
+};
+
+export function RegistrationStatusBadge({ status }: { status: string }) {
+  const styles: Record<string, string> = {
+    confirmed: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    checked_in: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    pending: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    waitlisted: 'bg-white/10 text-slate-300 border-white/15',
+    rejected: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    disqualified: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    cancelled: 'bg-white/5 text-slate-400 border-white/10',
+  };
+  return (
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${styles[status] ?? styles.cancelled}`}>
+      {REG_STATUS_LABELS[status] ?? status}
+    </span>
+  );
+}
 
 export function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
@@ -17,7 +41,12 @@ export function StatusBadge({ status }: { status: string }) {
     check_in: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
     completed: 'bg-gold-500/15 text-gold-300 border-gold-500/30',
     published: 'bg-white/10 text-slate-300 border-white/15',
+    awaiting_review: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    participants_verified: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    ready_for_bracket: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+    bracket_generated: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
     registration_closed: 'bg-white/5 text-slate-400 border-white/10',
+    cancelled: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
     draft: 'bg-white/5 text-slate-500 border-white/10',
     archived: 'bg-white/5 text-slate-500 border-white/10',
   };

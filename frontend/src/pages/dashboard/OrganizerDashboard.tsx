@@ -17,12 +17,29 @@ interface MineItem extends TournamentSummary {
 const NEXT_ACTIONS: Record<string, { to: string; label: string }[]> = {
   draft: [{ to: 'published', label: 'Publier' }],
   published: [{ to: 'registration_open', label: 'Ouvrir les inscriptions' }],
-  registration_open: [{ to: 'registration_closed', label: 'Clôturer les inscriptions' }],
-  registration_closed: [{ to: 'check_in', label: 'Ouvrir le check-in' }],
+  registration_open: [
+    { to: 'registration_closed', label: 'Clôturer les inscriptions' },
+    { to: 'awaiting_review', label: 'Passer en revue' },
+  ],
+  awaiting_review: [{ to: 'participants_verified', label: 'Valider les participants' }],
+  registration_closed: [
+    { to: 'check_in', label: 'Ouvrir le check-in' },
+    { to: 'awaiting_review', label: 'Passer en revue' },
+  ],
+  participants_verified: [{ to: 'ready_for_bracket', label: 'Prêt pour le tableau' }],
+  ready_for_bracket: [
+    { to: 'bracket_generated', label: 'Tableau généré' },
+    { to: 'check_in', label: 'Ouvrir le check-in' },
+  ],
+  bracket_generated: [
+    { to: 'check_in', label: 'Ouvrir le check-in' },
+    { to: 'in_progress', label: 'Démarrer le tournoi' },
+  ],
   check_in: [{ to: 'in_progress', label: 'Démarrer le tournoi' }],
   in_progress: [{ to: 'completed', label: 'Terminer' }],
   completed: [{ to: 'archived', label: 'Archiver' }],
   archived: [],
+  cancelled: [],
 };
 
 const EDITABLE_STATUSES = ['draft', 'published', 'registration_open', 'registration_closed'];

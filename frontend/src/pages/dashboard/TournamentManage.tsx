@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, LogOut, Plus, Swords, Trophy } from 'lucide-react';
-import { api, ApiRequestError } from '../../lib/api';
+import { ArrowLeft, ClipboardList, Download, LogOut, Plus, Search, Swords, Trophy, X } from 'lucide-react';
+import { api, ApiRequestError, getAccessToken } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import type {
-  Match, MatchParticipant, OrganizerRegistration, RankingEntry, TournamentDetail,
+  Match, MatchParticipant, OrganizerRegistration, ParticipantPage, RankingEntry, TournamentDetail,
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
-import { StatusBadge } from '../../components/chrome';
+import { RegistrationStatusBadge, StatusBadge } from '../../components/chrome';
 import { Button, ConfirmDialog, DashShell, SkeletonTable, useToast, useBodyClass } from '../../components/primitives';
 
 function msg(e: unknown) {
@@ -20,18 +20,85 @@ function partLabel(p: MatchParticipant) {
     : (p.userDisplayName ?? p.userName ?? `Joueur #${p.userId}`);
 }
 
-// ── Inscriptions / check-in ─────────────────────────────────────────
-function RegistrationsPanel({ tournamentId, status }: { tournamentId: number; status: string }) {
-  const [regs, setRegs] = useState<OrganizerRegistration[] | null>(null);
+// ── Participants / check-in ─────────────────────────────────────────
+const SPOT_STATUSES = ['pending', 'confirmed', 'checked_in'];
+const REG_FILTERS = [
+  ['', 'Tous les statuts'], ['pending', 'En attente'], ['confirmed', 'Confirmés'],
+  ['checked_in', 'Check-in fait'], ['waitlisted', "Liste d'attente"],
+  ['rejected', 'Rejetés'], ['disqualified', 'Disqualifiés'], ['cancelled', 'Annulés'],
+] as const;
+
+async function downloadCsv(tournamentId: number) {
+  const res = await fetch(`/api/v1/tournaments/${tournamentId}/participants/export`, {
+    credentials: 'include',
+    headers: getAccessToken() ? { Authorization: `Bearer ${getAccessToken()}` } : {},
+  });
+  if (!res.ok) throw new ApiRequestError(res.status, { code: 'EXPORT_FAILED', message: `Export impossible (${res.status})` });
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `participants-${tournamentId}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function ParticipantsPanel({ tournamentId, status }: { tournamentId: number; status: string }) {
+  const [page, setPage] = useState<ParticipantPage | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const [q, setQ] = useState('');
+  const [qApplied, setQApplied] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [pageNum, setPageNum] = useState(1);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [reasonFor, setReasonFor] = useState<{ id: number; action: 'rejected' | 'disqualified' } | null>(null);
+  const [reason, setReason] = useState('');
+  const [exporting, setExporting] = useState(false);
   const toast = useToast();
+  const limit = 15;
+  const debounce = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const load = useCallback(() => {
-    api<OrganizerRegistration[]>(`/organizer/tournaments/${tournamentId}/registrations`)
-      .then(setRegs).catch(setError);
-  }, [tournamentId]);
+    const params = new URLSearchParams({ page: String(pageNum), limit: String(limit) });
+    if (qApplied) params.set('q', qApplied);
+    if (statusFilter) params.set('status', statusFilter);
+    api<ParticipantPage>(`/tournaments/${tournamentId}/participants?${params}`)
+      .then(setPage).catch(setError);
+  }, [tournamentId, pageNum, qApplied, statusFilter, limit]);
   useEffect(load, [load]);
+
+  // Compteurs par statut (requêtes légères limit=1)
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const next: Record<string, number> = {};
+      await Promise.all(['', 'pending', 'confirmed', 'rejected', 'disqualified'].map(async (s) => {
+        const p = new URLSearchParams({ page: '1', limit: '1' });
+        if (s) p.set('status', s);
+        try {
+          const r = await api<ParticipantPage>(`/tournaments/${tournamentId}/participants?${p}`);
+          next[s || 'all'] = r.total;
+        } catch { /* ignore */ }
+      }));
+      if (alive) setCounts(next);
+    })();
+    return () => { alive = false; };
+  }, [tournamentId, page?.total]);
+
+  function onSearch(v: string) {
+    setQ(v);
+    clearTimeout(debounce.current);
+    debounce.current = setTimeout(() => { setQApplied(v.trim()); setPageNum(1); }, 350);
+  }
+
+  async function act(regId: number, action: 'confirmed' | 'rejected' | 'cancelled' | 'disqualified' | 'pending' | 'waitlisted', reasonText?: string) {
+    setBusy(regId);
+    try {
+      await api(`/registrations/${regId}/status`, { method: 'PATCH', body: { status: action, reason: reasonText } });
+      toast('success', 'Statut mis à jour.');
+      setReasonFor(null); setReason('');
+      load();
+    } catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
+  }
 
   async function checkIn(regId: number) {
     setBusy(regId);
@@ -39,56 +106,145 @@ function RegistrationsPanel({ tournamentId, status }: { tournamentId: number; st
     catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
-  async function setStatus(regId: number, s: string) {
-    setBusy(regId);
-    try { await api(`/organizer/registrations/${regId}/status`, { method: 'PATCH', body: { status: s } }); load(); }
-    catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
+  async function batchCheckIn() {
+    const ids = (page?.items ?? []).filter((r) => r.status === 'confirmed').map((r) => r.id);
+    if (!ids.length) { toast('error', 'Aucun participant confirmé à checker.'); return; }
+    setBusy(-1);
+    try {
+      const res = await api<{ checkedIn: number; results: { id: number; ok: boolean; error?: string }[] }>(
+        `/tournaments/${tournamentId}/check-in`, { method: 'POST', body: { registrationIds: ids } });
+      toast('success', `${res.checkedIn}/${ids.length} check-in(s) enregistré(s).`);
+      load();
+    } catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
-  if (regs === null) return error ? <ErrorBox error={error} onRetry={load} /> : <SkeletonTable />;
-  const active = regs.filter((r) => !['cancelled', 'rejected'].includes(r.status));
-  if (!active.length) return <EmptyState title="Aucun inscrit" />;
+  async function onExport() {
+    setExporting(true);
+    try { await downloadCsv(tournamentId); } catch (e) { toast('error', msg(e)); } finally { setExporting(false); }
+  }
+
+  if (page === null) return error ? <ErrorBox error={error} onRetry={load} /> : <SkeletonTable />;
   const canCheckIn = ['check_in', 'in_progress'].includes(status);
+  const totalPages = Math.max(1, Math.ceil(page.total / limit));
+  const statCards = [
+    ['Total', counts.all ?? page.total], ['En attente', counts.pending ?? 0],
+    ['Confirmés', counts.confirmed ?? 0], ['Rejetés', (counts.rejected ?? 0) + (counts.disqualified ?? 0)],
+  ];
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl border border-white/10 overflow-x-auto">
-        <table className="w-full text-sm min-w-[640px]">
-          <thead className="bg-white/5 text-slate-400 text-xs uppercase tracking-wide">
-            <tr>
-              <th className="text-left px-4 py-3">Participant</th><th className="text-left px-4 py-3">Type</th>
-              <th className="text-left px-4 py-3">Pass</th><th className="text-left px-4 py-3">Statut</th>
-              <th className="text-left px-4 py-3">Check-in</th><th className="text-left px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {active.map((r) => (
-              <tr key={r.id} className="border-t border-white/5">
-                <td className="px-4 py-3">
-                  <p className="text-slate-200 font-medium">{r.teamName ?? r.displayName}</p>
-                  <p className="text-xs text-slate-500">{r.teamName ? r.teamTag : `@${r.username}`}{r.playerTag ? ` · ${r.playerTag}` : ''}</p>
-                </td>
-                <td className="px-4 py-3 text-slate-400">{r.kind === 'team' ? 'Équipe' : 'Solo'}</td>
-                <td className="px-4 py-3 font-mono text-xs text-gold-300">{r.passCode ?? '—'}</td>
-                <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-                <td className="px-4 py-3 text-slate-400">{r.checkInCount > 0 ? '✓' : '—'}</td>
-                <td className="px-4 py-3">
-                  <div className="flex gap-2">
-                    {canCheckIn && r.status === 'registered' && (
-                      <Button size="sm" className="!bg-emerald-600 hover:!bg-emerald-500" onClick={() => checkIn(r.id)} disabled={busy === r.id}>Check-in</Button>
-                    )}
-                    <select value={r.status} disabled={busy === r.id}
-                      onChange={(e) => setStatus(r.id, e.target.value)}
-                      className="text-xs rounded border border-white/15 bg-arena-elevated px-2 py-1 text-slate-300">
-                      {['registered', 'checked_in', 'waitlisted', 'rejected'].map((s) => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {statCards.map(([label, n]) => (
+          <div key={label} className="rounded-xl border border-white/10 bg-arena-card/60 px-4 py-3">
+            <p className="text-2xl font-display font-bold text-white">{n}</p>
+            <p className="text-xs text-slate-500">{label}</p>
+          </div>
+        ))}
       </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-52">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input className={`${inputCls} !pl-9`} placeholder="Pseudo, nom, Pass, équipe…"
+            value={q} onChange={(e) => onSearch(e.target.value)} />
+        </div>
+        <select className={`${inputCls} w-auto`} value={statusFilter}
+          onChange={(e) => { setStatusFilter(e.target.value); setPageNum(1); }}>
+          {REG_FILTERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <Button variant="ghost" size="sm" onClick={onExport} disabled={exporting}>
+          <Download size={13} /> {exporting ? 'Export…' : 'CSV'}
+        </Button>
+        {canCheckIn && (
+          <Button size="sm" variant="ghost" className="!border-emerald-500/40 !text-emerald-300" onClick={batchCheckIn} disabled={busy === -1}>
+            Check-in page
+          </Button>
+        )}
+      </div>
+
+      {!page.items.length ? <EmptyState title="Aucun participant" hint="Ajustez la recherche ou les filtres." /> : (
+        <div className="rounded-xl border border-white/10 overflow-x-auto">
+          <table className="w-full text-sm min-w-[760px]">
+            <thead className="bg-white/5 text-slate-400 text-xs uppercase tracking-wide">
+              <tr>
+                <th className="text-left px-4 py-3">Participant</th><th className="text-left px-4 py-3">Type</th>
+                <th className="text-left px-4 py-3">Pass</th><th className="text-left px-4 py-3">Statut</th>
+                <th className="text-left px-4 py-3">Inscrit le</th><th className="text-left px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.items.map((r) => (
+                <tr key={r.id} className="border-t border-white/5">
+                  <td className="px-4 py-3">
+                    <p className="text-slate-200 font-medium">{r.teamName ?? r.displayName}</p>
+                    <p className="text-xs text-slate-500">{r.teamName ? r.teamTag : `@${r.username}`}{r.playerTag ? ` · ${r.playerTag}` : ''}</p>
+                    {r.rejectionReason && <p className="text-xs text-rose-300/80 mt-0.5">Motif : {r.rejectionReason}</p>}
+                  </td>
+                  <td className="px-4 py-3 text-slate-400">{r.kind === 'team' ? 'Équipe' : 'Solo'}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-gold-300">{r.passCode ?? '—'}</td>
+                  <td className="px-4 py-3"><RegistrationStatusBadge status={r.status} /></td>
+                  <td className="px-4 py-3 text-slate-500 text-xs">{r.registeredAt ? new Date(r.registeredAt).toLocaleDateString('fr-FR') : '—'}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      {r.status === 'pending' && (
+                        <>
+                          <Button size="sm" className="!bg-emerald-600 hover:!bg-emerald-500" onClick={() => act(r.id, 'confirmed')} disabled={busy === r.id}>Approuver</Button>
+                          <Button size="sm" variant="ghost" className="!border-rose-500/40 !text-rose-300" onClick={() => { setReasonFor({ id: r.id, action: 'rejected' }); setReason(''); }} disabled={busy === r.id}>Rejeter</Button>
+                        </>
+                      )}
+                      {r.status === 'confirmed' && canCheckIn && (
+                        <Button size="sm" className="!bg-emerald-600 hover:!bg-emerald-500" onClick={() => checkIn(r.id)} disabled={busy === r.id}>Check-in</Button>
+                      )}
+                      {SPOT_STATUSES.includes(r.status) && r.status !== 'checked_in' && (
+                        <>
+                          <Button size="sm" variant="ghost" onClick={() => act(r.id, 'waitlisted')} disabled={busy === r.id}>Waitlist</Button>
+                          <Button size="sm" variant="ghost" className="!border-amber-500/40 !text-amber-300" onClick={() => act(r.id, 'cancelled')} disabled={busy === r.id}>Annuler</Button>
+                          <Button size="sm" variant="ghost" className="!border-rose-500/40 !text-rose-300" onClick={() => { setReasonFor({ id: r.id, action: 'disqualified' }); setReason(''); }} disabled={busy === r.id}>Disqualifier</Button>
+                        </>
+                      )}
+                      {!SPOT_STATUSES.includes(r.status) && !['rejected', 'disqualified'].includes(r.status) && (
+                        <Button size="sm" variant="ghost" onClick={() => act(r.id, 'pending')} disabled={busy === r.id}>Remettre en attente</Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-sm text-slate-400">
+          <span>Page {page.page} / {totalPages} — {page.total} participant(s)</span>
+          <div className="flex gap-2">
+            <Button size="sm" variant="ghost" disabled={pageNum <= 1} onClick={() => setPageNum(pageNum - 1)}>← Préc.</Button>
+            <Button size="sm" variant="ghost" disabled={pageNum >= totalPages} onClick={() => setPageNum(pageNum + 1)}>Suiv. →</Button>
+          </div>
+        </div>
+      )}
+
+      {reasonFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setReasonFor(null)}>
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-arena-elevated p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-white">{reasonFor.action === 'rejected' ? 'Rejeter l\'inscription' : 'Disqualifier le participant'}</h3>
+              <button onClick={() => setReasonFor(null)} className="text-slate-400 hover:text-white"><X size={18} /></button>
+            </div>
+            <Field label="Motif (obligatoire)">
+              <textarea className={`${inputCls} min-h-20`} value={reason} onChange={(e) => setReason(e.target.value)}
+                placeholder="Expliquez la raison…" />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setReasonFor(null)}>Annuler</Button>
+              <Button className="!bg-rose-600 hover:!bg-rose-500" disabled={!reason.trim() || busy === reasonFor.id}
+                onClick={() => act(reasonFor.id, reasonFor.action, reason.trim())}>
+                {busy === reasonFor.id ? '…' : 'Confirmer'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -119,7 +275,7 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
   }, [tid]);
   useEffect(load, [load]);
 
-  const participants = regs.filter((r) => ['registered', 'checked_in'].includes(r.status));
+  const participants = regs.filter((r) => ['pending', 'confirmed', 'checked_in'].includes(r.status));
   const optLabel = (r: OrganizerRegistration) =>
     `${r.teamName ? `${r.teamName} (${r.teamTag})` : r.displayName} — ${r.kind === 'team' ? 'équipe' : 'solo'}`;
 
@@ -317,7 +473,7 @@ function ResultsPanel({ tournament, regs }: { tournament: TournamentDetail; regs
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const editable = ['in_progress', 'completed'].includes(tournament.status);
-  const entities = regs.filter((r) => ['registered', 'checked_in'].includes(r.status));
+  const entities = regs.filter((r) => ['pending', 'confirmed', 'checked_in'].includes(r.status));
 
   function addRow() { setRows([...rows, { placement: String(rows.length + 1), entity: '', points: '0', prize: '' }]); }
   function setRow(i: number, k: string, v: string) {
@@ -397,6 +553,7 @@ export default function TournamentManage() {
   const [regs, setRegs] = useState<OrganizerRegistration[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [tab, setTab] = useState<'inscriptions' | 'matchs' | 'resultats'>('inscriptions');
+  const toast = useToast();
 
   const load = useCallback(() => {
     Promise.all([
@@ -424,7 +581,18 @@ export default function TournamentManage() {
         <ArrowLeft size={15} /> Espace organisateur
       </Link>
       <PageHeader title={t.title} subtitle={`${t.gameName} · ${t.platformName}`}>
-        <StatusBadge status={t.status} />
+        <div className="flex items-center gap-2">
+          <StatusBadge status={t.status} />
+          {t.status === 'registration_open' && (
+            <Button size="sm" variant="ghost" className="!border-amber-500/40 !text-amber-300"
+              onClick={async () => {
+                try { await api(`/tournaments/${tid}/close-registration`, { method: 'POST', body: {} }); toast('success', 'Inscriptions clôturées.'); load(); }
+                catch (e) { toast('error', msg(e)); }
+              }}>
+              Clôturer les inscriptions
+            </Button>
+          )}
+        </div>
       </PageHeader>
       <DashShell tabs={tabs} active={tab} onChange={setTab} footer={(
         <button onClick={logout} className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-rose-300 hover:bg-rose-500/[0.06] transition-colors w-full text-left">
@@ -432,7 +600,7 @@ export default function TournamentManage() {
         </button>
       )}>
         <div key={tab} className="page-enter">
-          {tab === 'inscriptions' && <RegistrationsPanel tournamentId={tid} status={t.status} />}
+          {tab === 'inscriptions' && <ParticipantsPanel tournamentId={tid} status={t.status} />}
           {tab === 'matchs' && <MatchesPanel tournament={t} regs={regs} />}
           {tab === 'resultats' && <ResultsPanel tournament={t} regs={regs} />}
         </div>

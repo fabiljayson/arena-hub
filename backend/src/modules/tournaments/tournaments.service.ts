@@ -3,17 +3,27 @@ import { pool, query, queryOne, transaction, txQuery } from '../../database/pool
 import { conflict, forbidden, notFound, unprocessable } from '../../utils/httpError.js';
 import { generatePassCode } from '../../utils/tokens.js';
 import { auditLog } from '../../services/audit.service.js';
+import { notifyUser } from '../../services/notify.service.js';
+
+// Statuts d'inscription qui occupent une place (pending réservable jusqu'au rejet)
+export const SPOT_STATUSES = ['pending', 'confirmed', 'checked_in'];
+const SPOT_IN = SPOT_STATUSES.map(() => '?').join(',');
 
 // ── Cycle de vie ────────────────────────────────────────────────────
 export const ALLOWED_TRANSITIONS: Record<string, string[]> = {
-  draft:                  ['published', 'archived'],
-  published:              ['registration_open', 'archived'],
-  registration_open:      ['registration_closed', 'published'],
-  registration_closed:    ['check_in', 'registration_open'],
-  check_in:               ['in_progress'],
-  in_progress:            ['completed'],
+  draft:                  ['published', 'archived', 'cancelled'],
+  published:              ['registration_open', 'archived', 'cancelled'],
+  registration_open:      ['registration_closed', 'awaiting_review', 'published', 'cancelled'],
+  awaiting_review:        ['participants_verified', 'registration_closed', 'cancelled'],
+  registration_closed:    ['check_in', 'registration_open', 'awaiting_review', 'cancelled'],
+  participants_verified:  ['ready_for_bracket', 'awaiting_review', 'cancelled'],
+  ready_for_bracket:      ['bracket_generated', 'check_in', 'cancelled'],
+  bracket_generated:      ['check_in', 'in_progress', 'cancelled'],
+  check_in:               ['in_progress', 'cancelled'],
+  in_progress:            ['completed', 'cancelled'],
   completed:              ['archived'],
   archived:               [],
+  cancelled:              [],
 };
 
 const PUBLIC_STATUSES = ['published', 'registration_open', 'registration_closed', 'check_in', 'in_progress', 'completed'];
@@ -70,7 +80,7 @@ export async function listTournaments(f: {
             t.starts_at AS startsAt, t.ends_at AS endsAt, t.banner_url AS bannerUrl,
             g.name AS gameName, g.slug AS gameSlug, p.name AS platformName,
             (SELECT COUNT(*) FROM registrations r WHERE r.tournament_id = t.id
-              AND r.status IN ('registered','checked_in')) AS spotsTaken,
+              AND r.status IN (${SPOT_IN})) AS spotsTaken,
             u.display_name AS organizerName
      FROM tournaments t
      JOIN games g ON g.id = t.game_id
@@ -79,7 +89,7 @@ export async function listTournaments(f: {
      WHERE ${whereSql}
      ORDER BY t.is_featured DESC, t.starts_at ASC, t.id DESC
      LIMIT ? OFFSET ?`,
-    [...params, f.limit, (f.page - 1) * f.limit],
+    [...SPOT_STATUSES, ...params, f.limit, (f.page - 1) * f.limit],
   );
   return { items: rows, total, page: f.page, limit: f.limit };
 }
@@ -104,7 +114,8 @@ export async function getTournamentDetail(idOrSlug: string, userId?: number) {
     query('SELECT position, label, amount_cents AS amountCents, currency FROM tournament_prizes WHERE tournament_id = ? ORDER BY position', [tid]),
     query('SELECT position, label, detail, starts_at AS startsAt FROM tournament_schedules WHERE tournament_id = ? ORDER BY position', [tid]),
     queryOne<{ n: number }>(
-      `SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ? AND status IN ('registered','checked_in')`, [tid]),
+      `SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ? AND status IN (${SPOT_IN})`,
+      [tid, ...SPOT_STATUSES]),
     userId
       ? queryOne(
           `SELECT r.id, r.status, r.kind, r.player_tag AS playerTag, pp.code AS passCode
@@ -142,8 +153,9 @@ export async function createTournament(organizerId: number, input: Record<string
        (slug, organizer_id, game_id, platform_id, title, subtitle, description, format, team_size,
         max_participants, min_participants, entry_fee_cents, currency, payments_required, status,
         registration_opens_at, registration_closes_at, starts_at, ends_at, timezone, venue,
-        stream_url, banner_url, eligibility, anticheat_policy, is_featured, moderation_status)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'draft', ?,?,?,?,?,?,?,?,?,?,?,?)`,
+        stream_url, banner_url, eligibility, anticheat_policy, is_featured, moderation_status,
+        registration_approval_required, check_in_required, check_in_opens_at, check_in_closes_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'draft', ?,?,?,?,?,?,?,?,?,?,?,?, ?,?,?,?)`,
       [
         slug, organizerId, input.gameId, input.platformId, input.title, input.subtitle ?? null,
         input.description ?? null, input.format, input.teamSize, input.maxParticipants,
@@ -152,6 +164,8 @@ export async function createTournament(organizerId: number, input: Record<string
         input.startsAt ?? null, input.endsAt ?? null, input.timezone, input.venue ?? null,
         input.streamUrl ?? null, input.bannerUrl ?? null, input.eligibility ?? null,
         input.anticheatPolicy ?? null, input.isFeatured ? 1 : 0, 'none',
+        input.registrationApprovalRequired ? 1 : 0, input.checkInRequired ? 1 : 0,
+        input.checkInOpensAt ?? null, input.checkInClosesAt ?? null,
       ],
     );
     const id = (res as { insertId: number }).insertId;
@@ -209,6 +223,9 @@ export async function updateTournament(userId: number, id: number, input: Record
     startsAt: 'starts_at', endsAt: 'ends_at', timezone: 'timezone', venue: 'venue',
     streamUrl: 'stream_url', bannerUrl: 'banner_url', eligibility: 'eligibility',
     anticheatPolicy: 'anticheat_policy', isFeatured: 'is_featured', gameId: 'game_id', platformId: 'platform_id',
+    registrationApprovalRequired: 'registration_approval_required',
+    checkInRequired: 'check_in_required',
+    checkInOpensAt: 'check_in_opens_at', checkInClosesAt: 'check_in_closes_at',
   };
   for (const [key, col] of Object.entries(map)) {
     if (input[key] !== undefined) {
@@ -233,7 +250,7 @@ export async function updateTournament(userId: number, id: number, input: Record
   return getTournamentDetail(String(id));
 }
 
-export async function transitionStatus(userId: number, id: number, target: string, isAdmin: boolean, req: Request) {
+export async function transitionStatus(userId: number, id: number, target: string, isAdmin: boolean, req: Request, reason?: string) {
   const t = await getOwnedTournament(userId, id, isAdmin);
   const allowed = ALLOWED_TRANSITIONS[t.status] ?? [];
   if (!allowed.includes(target)) {
@@ -243,6 +260,10 @@ export async function transitionStatus(userId: number, id: number, target: strin
   const params: unknown[] = [target];
   if (target === 'published' || target === 'registration_open') {
     sets.push('published_at = COALESCE(published_at, NOW())');
+  }
+  if (target === 'cancelled') {
+    sets.push('cancelled_at = NOW()', 'cancelled_by = ?', 'cancelled_reason = ?');
+    params.push(userId, reason ?? null);
   }
   if (target === 'registration_open') {
     const t2 = await queryOne<{ registration_opens_at: Date | null; registration_closes_at: Date | null }>(
@@ -256,7 +277,25 @@ export async function transitionStatus(userId: number, id: number, target: strin
     }
   }
   await query(`UPDATE tournaments SET ${sets.join(', ')} WHERE id = ?`, [...params, id]);
-  await auditLog(req, userId, `tournament.status.${target}`, 'tournament', id, { from: t.status });
+  await auditLog(req, userId, `tournament.status.${target}`, 'tournament', id, { from: t.status, reason });
+  if (target === 'cancelled') {
+    await notifyUser(t.organizer_id, 'tournament.cancelled', 'Tournoi annulé',
+      `Le tournoi #${id} a été annulé${reason ? ` : ${reason}` : ''}.`, { tournamentId: id });
+  }
+  return getTournamentDetail(String(id));
+}
+
+/** Clôture manuelle des inscriptions → registration_closed. */
+export async function closeRegistration(userId: number, id: number, isAdmin: boolean, req: Request, reason?: string) {
+  const t = await getOwnedTournament(userId, id, isAdmin);
+  if (t.status !== 'registration_open') {
+    throw unprocessable(`Clôture impossible au statut « ${t.status} »`);
+  }
+  await query(`UPDATE tournaments SET status='registration_closed' WHERE id=?`, [id]);
+  await notifyUser(t.organizer_id, 'tournament.registration_closed', 'Inscriptions clôturées',
+    `Les inscriptions du tournoi #${id} ont été clôturées${reason ? ` : ${reason}` : ''}.`,
+    { tournamentId: id });
+  await auditLog(req, userId, 'tournament.close_registration', 'tournament', id, { reason });
   return getTournamentDetail(String(id));
 }
 
@@ -264,12 +303,12 @@ export async function listMine(userId: number, isAdmin: boolean) {
   const rows = await query(
     `SELECT t.id, t.slug, t.title, t.status, t.team_size AS teamSize, t.max_participants AS maxParticipants,
             t.is_featured AS isFeatured, t.created_at AS createdAt,
-            (SELECT COUNT(*) FROM registrations r WHERE r.tournament_id = t.id AND r.status IN ('registered','checked_in')) AS spotsTaken,
+            (SELECT COUNT(*) FROM registrations r WHERE r.tournament_id = t.id AND r.status IN (${SPOT_IN})) AS spotsTaken,
             g.name AS gameName, g.slug AS gameSlug, p.name AS platformName
      FROM tournaments t JOIN games g ON g.id=t.game_id JOIN platforms p ON p.id=t.platform_id
      WHERE t.deleted_at IS NULL ${isAdmin ? '' : 'AND t.organizer_id = ?'}
      ORDER BY t.id DESC`,
-    isAdmin ? [] : [userId],
+    isAdmin ? [...SPOT_STATUSES] : [...SPOT_STATUSES, userId],
   );
   return rows;
 }

@@ -8,6 +8,7 @@ import * as svc from './tournaments.service.js';
 import { listForOrganizer } from '../registrations/registrations.service.js';
 import {
   listQuerySchema, tournamentCreateSchema, tournamentUpdateSchema, statusTransitionSchema,
+  closeRegistrationSchema,
 } from './tournaments.validators.js';
 
 export const tournamentsRouter = Router();
@@ -74,10 +75,21 @@ tournamentsRouter.post('/:id/status', authenticate, validate(statusTransitionSch
   try {
     const isAdmin = req.user!.roles.includes('admin');
     const id = await ownedId(req, isAdmin);
-    const { status } = req.validatedBody as { status: string };
-    res.json({ data: await svc.transitionStatus(req.user!.id, id, status, isAdmin, req) });
+    const { status, reason } = req.validatedBody as { status: string; reason?: string };
+    res.json({ data: await svc.transitionStatus(req.user!.id, id, status, isAdmin, req, reason) });
   } catch (e) { next(e); }
 });
+
+// Clôture manuelle des inscriptions
+tournamentsRouter.post('/:id/close-registration', authenticate,
+  validate(closeRegistrationSchema), async (req, res, next) => {
+    try {
+      const isAdmin = req.user!.roles.includes('admin');
+      const id = await ownedId(req, isAdmin);
+      const { reason } = req.validatedBody as { reason?: string };
+      res.json({ data: await svc.closeRegistration(req.user!.id, id, isAdmin, req, reason) });
+    } catch (e) { next(e); }
+  });
 
 tournamentsRouter.delete('/:id', authenticate, async (req, res, next) => {
   try {

@@ -7,7 +7,7 @@ import type {
   Game, Notification, PlayerPass, Registration, Team, TeamDetail, TeamInvitation,
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
-import { StatusBadge } from '../../components/chrome';
+import { RegistrationStatusBadge, StatusBadge } from '../../components/chrome';
 import { Button, DashShell, SkeletonTable, useToast, useBodyClass } from '../../components/primitives';
 import { GameArt } from '../../lib/gameAssets';
 
@@ -56,8 +56,8 @@ function RegistrationsTab() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <StatusBadge status={r.status} />
-            {r.status === 'registered' && (
+            <RegistrationStatusBadge status={r.status} />
+            {['pending', 'confirmed', 'waitlisted'].includes(r.status) && (
               <Button variant="danger" size="sm" onClick={() => cancel(r.id)} disabled={busy === r.id}>
                 {busy === r.id ? '…' : 'Annuler'}
               </Button>

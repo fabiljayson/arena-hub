@@ -12,6 +12,8 @@ export interface TournamentFormValue {
   registrationOpensAt: string; registrationClosesAt: string; startsAt: string; endsAt: string;
   timezone: string; venue: string; streamUrl: string; eligibility: string; anticheatPolicy: string;
   rules: string; prizes: string; schedule: string; isFeatured: boolean;
+  registrationApprovalRequired: boolean; checkInRequired: boolean;
+  checkInOpensAt: string; checkInClosesAt: string;
   bannerUrl: string;
 }
 
@@ -22,6 +24,8 @@ export const EMPTY_FORM: TournamentFormValue = {
   registrationOpensAt: '', registrationClosesAt: '', startsAt: '', endsAt: '',
   timezone: 'Africa/Lagos', venue: '', streamUrl: '', eligibility: '', anticheatPolicy: '',
   rules: '', prizes: '', schedule: '', isFeatured: false,
+  registrationApprovalRequired: false, checkInRequired: false,
+  checkInOpensAt: '', checkInClosesAt: '',
   bannerUrl: '',
 };
 
@@ -53,6 +57,9 @@ export function detailToForm(t: TournamentDetail): TournamentFormValue {
     timezone: t.timezone, venue: t.venue ?? '', streamUrl: t.streamUrl ?? '',
     eligibility: t.eligibility ?? '', anticheatPolicy: t.anticheatPolicy ?? '',
     isFeatured: t.isFeatured,
+    registrationApprovalRequired: t.registrationApprovalRequired ?? false,
+    checkInRequired: t.checkInRequired ?? false,
+    checkInOpensAt: toLocalInput(t.checkInOpensAt), checkInClosesAt: toLocalInput(t.checkInClosesAt),
     bannerUrl: t.bannerUrl ?? '',
     rules: (t.rules ?? []).map((r) => r.content).join('\n'),
     prizes: (t.prizes ?? []).map((p) => `${p.position}|${p.label}|${p.amountCents != null ? p.amountCents / 100 : ''}|${p.currency ?? ''}`).join('\n'),
@@ -74,6 +81,9 @@ export function formToBody(f: TournamentFormValue) {
     timezone: f.timezone, venue: f.venue || undefined, streamUrl: f.streamUrl || undefined,
     eligibility: f.eligibility || undefined, anticheatPolicy: f.anticheatPolicy || undefined,
     isFeatured: f.isFeatured,
+    registrationApprovalRequired: f.registrationApprovalRequired,
+    checkInRequired: f.checkInRequired,
+    checkInOpensAt: dt(f.checkInOpensAt), checkInClosesAt: dt(f.checkInClosesAt),
     bannerUrl: f.bannerUrl || null,
     rules: f.rules.split('\n').map((s) => s.trim()).filter(Boolean),
     prizes: f.prizes.split('\n').map((s) => s.trim()).filter(Boolean).map((line) => {
@@ -182,6 +192,8 @@ export function TournamentForm({
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Ouverture inscriptions"><input className={inputCls} type="datetime-local" value={form.registrationOpensAt} onChange={set('registrationOpensAt')} /></Field>
         <Field label="Clôture inscriptions"><input className={inputCls} type="datetime-local" value={form.registrationClosesAt} onChange={set('registrationClosesAt')} /></Field>
+        <Field label="Ouverture check-in"><input className={inputCls} type="datetime-local" value={form.checkInOpensAt} onChange={set('checkInOpensAt')} disabled={!form.checkInRequired} /></Field>
+        <Field label="Clôture check-in"><input className={inputCls} type="datetime-local" value={form.checkInClosesAt} onChange={set('checkInClosesAt')} disabled={!form.checkInRequired} /></Field>
         <Field label="Début du tournoi"><input className={inputCls} type="datetime-local" value={form.startsAt} onChange={set('startsAt')} /></Field>
         <Field label="Fin du tournoi"><input className={inputCls} type="datetime-local" value={form.endsAt} onChange={set('endsAt')} /></Field>
         <Field label="URL du direct"><input className={inputCls} type="url" value={form.streamUrl} onChange={set('streamUrl')} placeholder="https://twitch.tv/…" /></Field>
@@ -219,6 +231,16 @@ export function TournamentForm({
         {Boolean(uploadError) && <ErrorBox error={uploadError} />}
       </Field>
       <Field label="Politique anti-triche"><input className={inputCls} value={form.anticheatPolicy} onChange={set('anticheatPolicy')} /></Field>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <label className="flex items-center gap-2 text-sm text-slate-300 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <input type="checkbox" checked={form.registrationApprovalRequired} onChange={set('registrationApprovalRequired')} className="accent-indigo-500" />
+          Validation manuelle des inscriptions (statut « en attente » jusqu'à approbation)
+        </label>
+        <label className="flex items-center gap-2 text-sm text-slate-300 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+          <input type="checkbox" checked={form.checkInRequired} onChange={set('checkInRequired')} className="accent-indigo-500" />
+          Check-in obligatoire (fenêtre configurable ci-dessus)
+        </label>
+      </div>
       <label className="flex items-center gap-2 text-sm text-slate-300">
         <input type="checkbox" checked={form.isFeatured} onChange={set('isFeatured')} className="accent-indigo-500" /> Mettre à la une
       </label>

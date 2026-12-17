@@ -84,7 +84,7 @@ export async function updateTeam(userId: number, teamId: number, input: Record<s
 export async function deleteTeam(userId: number, teamId: number, isAdmin = false) {
   const { team } = await requireCaptain(teamId, userId, isAdmin);
   const active = await queryOne<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM registrations WHERE team_id = ? AND status IN ('registered','checked_in')`, [teamId]);
+    `SELECT COUNT(*) AS n FROM registrations WHERE team_id = ? AND status IN ('pending','confirmed','checked_in')`, [teamId]);
   if ((active?.n ?? 0) > 0) throw unprocessable('Équipe inscrite à un tournoi actif — annulez d\'abord les inscriptions');
   await query('UPDATE teams SET deleted_at = NOW() WHERE id = ?', [teamId]);
   await query(`UPDATE team_members SET status='removed' WHERE team_id = ? AND status='active'`, [teamId]);

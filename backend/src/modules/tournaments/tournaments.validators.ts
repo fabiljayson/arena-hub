@@ -1,13 +1,20 @@
 import { z } from 'zod';
 
 export const TOURNAMENT_STATUSES = [
-  'draft', 'published', 'registration_open', 'registration_closed',
-  'check_in', 'in_progress', 'completed', 'archived',
+  'draft', 'published', 'registration_open', 'awaiting_review',
+  'registration_closed', 'participants_verified', 'ready_for_bracket',
+  'bracket_generated', 'check_in', 'in_progress', 'completed',
+  'archived', 'cancelled',
+] as const;
+
+export const REGISTRATION_STATUSES = [
+  'pending', 'confirmed', 'checked_in', 'waitlisted', 'cancelled', 'rejected', 'disqualified',
 ] as const;
 
 export const FORMATS = ['single_elimination', 'double_elimination', 'round_robin', 'group_stage', 'custom'] as const;
 
 const slug = z.string().min(3).max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug invalide');
+const dt = z.string().datetime({ offset: true }).optional().nullable();
 
 export const tournamentCreateSchema = z.object({
   title: z.string().min(3).max(160),
@@ -23,10 +30,14 @@ export const tournamentCreateSchema = z.object({
   entryFeeCents: z.number().int().min(0).default(0),
   currency: z.string().length(3).default('XOF'),
   paymentsRequired: z.boolean().default(false),
-  registrationOpensAt: z.string().datetime({ offset: true }).optional().nullable(),
-  registrationClosesAt: z.string().datetime({ offset: true }).optional().nullable(),
-  startsAt: z.string().datetime({ offset: true }).optional().nullable(),
-  endsAt: z.string().datetime({ offset: true }).optional().nullable(),
+  registrationApprovalRequired: z.boolean().default(false),
+  checkInRequired: z.boolean().default(false),
+  checkInOpensAt: dt,
+  checkInClosesAt: dt,
+  registrationOpensAt: dt,
+  registrationClosesAt: dt,
+  startsAt: dt,
+  endsAt: dt,
   timezone: z.string().max(64).default('Africa/Lagos'),
   venue: z.string().max(200).optional(),
   streamUrl: z.string().url().max(500).optional().nullable(),
@@ -47,7 +58,7 @@ export const tournamentCreateSchema = z.object({
   schedule: z.array(z.object({
     label: z.string().min(1).max(200),
     detail: z.string().max(300).optional(),
-    startsAt: z.string().datetime({ offset: true }).optional().nullable(),
+    startsAt: dt,
   })).max(100).default([]),
 });
 
@@ -55,6 +66,11 @@ export const tournamentUpdateSchema = tournamentCreateSchema.partial().omit({ sl
 
 export const statusTransitionSchema = z.object({
   status: z.enum(TOURNAMENT_STATUSES),
+  reason: z.string().max(300).optional(),
+});
+
+export const closeRegistrationSchema = z.object({
+  reason: z.string().max(300).optional(),
 });
 
 export const listQuerySchema = z.object({

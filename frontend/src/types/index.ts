@@ -18,8 +18,10 @@ export interface Game { id: number; name: string; slug: string; description?: st
 export interface Platform { id: number; name: string; slug: string }
 
 export type TournamentStatus =
-  | 'draft' | 'published' | 'registration_open' | 'registration_closed'
-  | 'check_in' | 'in_progress' | 'completed' | 'archived';
+  | 'draft' | 'published' | 'registration_open' | 'awaiting_review'
+  | 'registration_closed' | 'participants_verified' | 'ready_for_bracket'
+  | 'bracket_generated' | 'check_in' | 'in_progress' | 'completed'
+  | 'archived' | 'cancelled';
 
 export interface TournamentSummary {
   id: number;
@@ -42,6 +44,12 @@ export interface TournamentSummary {
   gameSlug: string;
   platformName: string;
   spotsTaken: number;
+  registrationApprovalRequired?: boolean;
+  checkInRequired?: boolean;
+  checkInOpensAt?: string | null;
+  checkInClosesAt?: string | null;
+  cancelledAt?: string | null;
+  cancelledReason?: string | null;
   organizerName: string;
 }
 
@@ -63,6 +71,12 @@ export interface TournamentDetail extends Omit<TournamentSummary, 'spotsTaken' |
   anticheatPolicy?: string | null;
   spotsTaken: number;
   spotsLeft: number;
+  registrationApprovalRequired?: boolean;
+  checkInRequired?: boolean;
+  checkInOpensAt?: string | null;
+  checkInClosesAt?: string | null;
+  cancelledAt?: string | null;
+  cancelledReason?: string | null;
   rules: { position: number; content: string }[];
   prizes: { position: number; label: string; amountCents?: number | null; currency?: string | null }[];
   schedule: { position: number; label: string; detail?: string | null; startsAt?: string | null }[];
@@ -182,6 +196,15 @@ export interface OrganizerRegistration {
   teamTag?: string | null;
   passCode?: string | null;
   checkInCount: number;
+  rejectionReason?: string | null;
+  statusChangedAt?: string | null;
+}
+
+export interface ParticipantPage {
+  items: OrganizerRegistration[];
+  total: number;
+  page: number;
+  limit: number;
 }
 
 export interface MatchParticipant {

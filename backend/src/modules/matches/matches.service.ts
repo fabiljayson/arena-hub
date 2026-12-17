@@ -42,7 +42,7 @@ async function assertRegistered(
     const reg = await txQuery<{ id: number }>(
       conn,
       `SELECT id FROM registrations WHERE tournament_id = ? AND user_id = ?
-       AND status IN ('registered','checked_in') LIMIT 1`,
+       AND status IN ('pending','confirmed','checked_in') LIMIT 1`,
       [tournamentId, p.userId],
     );
     if (!reg.length) throw unprocessable(`Le joueur #${p.userId} n'est pas inscrit à ce tournoi`);
@@ -51,7 +51,7 @@ async function assertRegistered(
   const reg = await txQuery<{ id: number }>(
     conn,
     `SELECT id FROM registrations WHERE tournament_id = ? AND team_id = ?
-     AND status IN ('registered','checked_in') LIMIT 1`,
+     AND status IN ('pending','confirmed','checked_in') LIMIT 1`,
     [tournamentId, p.teamId],
   );
   if (!reg.length) throw unprocessable(`L'équipe #${p.teamId} n'est pas inscrite à ce tournoi`);

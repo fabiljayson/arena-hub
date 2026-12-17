@@ -10,6 +10,7 @@ import { env } from './config/env.js';
 import { apiRouter } from './routes/index.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { pool } from './database/pool.js';
+import { startNotificationWorker } from './services/jobQueue.service.js';
 
 const app = express();
 const API_PREFIX = env.API_PREFIX;
@@ -42,6 +43,7 @@ if (isMain) {
   server = app.listen(env.PORT, () => {
     console.log(`[arena-hub] API listening on http://localhost:${env.PORT}${API_PREFIX}`);
   });
+  startNotificationWorker();
 }
 
 async function shutdown(signal: string) {

@@ -2,11 +2,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
-import { auditLog } from '../../services/audit.service.js';
 import { queryOne } from '../../database/pool.js';
-import { forbidden, notFound, unprocessable } from '../../utils/httpError.js';
+import { forbidden, notFound } from '../../utils/httpError.js';
 import * as svc from './registrations.service.js';
 import { registerSchema } from '../tournaments/tournaments.validators.js';
+import { REGISTRATION_STATUSES } from '../tournaments/tournaments.validators.js';
 
 export const registrationsRouter = Router();
 
@@ -47,22 +47,66 @@ async function assertOrganizerOfRegistration(req: import('express').Request, reg
   return reg;
 }
 
+async function assertOrganizerOfTournament(req: import('express').Request, tournamentId: number) {
+  const t = await queryOne<{ organizer_id: number }>(
+    'SELECT organizer_id FROM tournaments WHERE id = ? AND deleted_at IS NULL', [tournamentId]);
+  if (!t) throw notFound('Tournoi introuvable');
+  if (!req.user!.roles.includes('admin') && t.organizer_id !== req.user!.id) throw forbidden('Tournoi non autorisé');
+  return t;
+}
+
 const checkInSchema = z.object({ method: z.enum(['manual', 'qr', 'code']).default('manual') });
 const regStatusSchema = z.object({
-  status: z.enum(['registered', 'waitlisted', 'rejected', 'cancelled']),
+  status: z.enum(REGISTRATION_STATUSES),
+  reason: z.string().max(500).optional(),
+}).refine(
+  (v) => !['rejected', 'disqualified'].includes(v.status) || Boolean(v.reason?.trim()),
+  { message: 'Un motif est requis pour rejeter ou disqualifier', path: ['reason'] },
+);
+const batchCheckInSchema = z.object({
+  registrationIds: z.array(z.number().int().positive()).min(1).max(500),
+  method: z.enum(['manual', 'qr', 'code']).default('manual'),
+});
+const participantsQuerySchema = z.object({
+  q: z.string().max(120).optional(),
+  status: z.enum(REGISTRATION_STATUSES).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 registrationsRouter.get('/organizer/tournaments/:id/registrations', authenticate, async (req, res, next) => {
   try {
     const tid = Number(req.params.id);
-    const t = await queryOne<{ organizer_id: number }>(
-      'SELECT organizer_id FROM tournaments WHERE id = ? AND deleted_at IS NULL', [tid]);
-    if (!t) throw notFound('Tournoi introuvable');
-    if (!req.user!.roles.includes('admin') && t.organizer_id !== req.user!.id) throw forbidden();
+    await assertOrganizerOfTournament(req, tid);
     res.json({ data: await svc.listForOrganizer(tid) });
   } catch (e) { next(e); }
 });
 
+// Liste participants paginée + recherche (organisateur/admin)
+registrationsRouter.get('/tournaments/:id/participants', authenticate,
+  validate(participantsQuerySchema, 'query'), async (req, res, next) => {
+    try {
+      const tid = Number(req.params.id);
+      if (!Number.isInteger(tid)) throw notFound('Tournoi introuvable');
+      await assertOrganizerOfTournament(req, tid);
+      res.json({ data: await svc.listParticipants(tid, req.validatedQuery as svc.ParticipantQuery) });
+    } catch (e) { next(e); }
+  });
+
+// Export CSV des participants (organisateur/admin)
+registrationsRouter.get('/tournaments/:id/participants/export', authenticate, async (req, res, next) => {
+  try {
+    const tid = Number(req.params.id);
+    if (!Number.isInteger(tid)) throw notFound('Tournoi introuvable');
+    await assertOrganizerOfTournament(req, tid);
+    const csv = await svc.exportParticipantsCsv(tid);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="participants-${tid}.csv"`);
+    res.send('﻿' + csv);
+  } catch (e) { next(e); }
+});
+
+// Check-in unitaire (existant)
 registrationsRouter.post('/organizer/registrations/:id/check-in', authenticate,
   validate(checkInSchema), async (req, res, next) => {
     try {
@@ -74,13 +118,31 @@ registrationsRouter.post('/organizer/registrations/:id/check-in', authenticate,
     } catch (e) { next(e); }
   });
 
-registrationsRouter.patch('/organizer/registrations/:id/status', authenticate,
-  validate(regStatusSchema), async (req, res, next) => {
+// Check-in en lot pour un tournoi
+registrationsRouter.post('/tournaments/:id/check-in', authenticate,
+  validate(batchCheckInSchema), async (req, res, next) => {
     try {
-      const id = Number(req.params.id);
-      if (!Number.isInteger(id)) throw notFound('Inscription introuvable');
-      await assertOrganizerOfRegistration(req, id);
-      const { status } = req.validatedBody as { status: string };
-      res.json({ data: await svc.setRegistrationStatus(id, status, req.user!.id, req) });
+      const tid = Number(req.params.id);
+      if (!Number.isInteger(tid)) throw notFound('Tournoi introuvable');
+      await assertOrganizerOfTournament(req, tid);
+      const { registrationIds, method } = req.validatedBody as { registrationIds: number[]; method: 'manual' | 'qr' | 'code' };
+      res.json({ data: await svc.batchCheckIn(tid, registrationIds, req.user!.id, method, req) });
     } catch (e) { next(e); }
   });
+
+// Changement de statut (approbation, rejet+motif, annulation, disqualification)
+// Chemins alias : /organizer/registrations/:id/status (legacy) et /registrations/:id/status
+async function handleSetStatus(req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) throw notFound('Inscription introuvable');
+    await assertOrganizerOfRegistration(req, id);
+    const { status, reason } = req.validatedBody as { status: string; reason?: string };
+    res.json({ data: await svc.setRegistrationStatus(id, status, reason, req.user!.id, req) });
+  } catch (e) { next(e); }
+}
+
+registrationsRouter.patch('/organizer/registrations/:id/status', authenticate,
+  validate(regStatusSchema), handleSetStatus);
+registrationsRouter.patch('/registrations/:id/status', authenticate,
+  validate(regStatusSchema), handleSetStatus);
