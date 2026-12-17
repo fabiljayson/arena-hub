@@ -1,7 +1,7 @@
 # Landing Redesign — Match `ai_studio_code.html`
 
 **Date:** 2026-12-17
-**Status:** awaiting approval
+**Status:** approved — implemented
 **Scope:** `frontend/src/pages/Landing.tsx` only
 
 ## Intent
