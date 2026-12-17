@@ -4,7 +4,7 @@ import { ArrowRight, Clock, Gamepad2, Search, SearchX, ShieldCheck, SlidersHoriz
 import { countdownParts, countdownTarget, filterExplorer, fmtMoney, prizeTotalLabel, spotsFillPct, tabCounts, type ExplorerTab } from '../lib/landing';
 import type { Platform, TournamentDetail, TournamentSummary } from '../types';
 import { StatusBadge } from './chrome';
-import { SkeletonCard } from './primitives';
+import { Reveal, SkeletonCard } from './primitives';
 import { GameArt } from '../lib/gameAssets';
 
 // ── Countdown ──
@@ -384,5 +384,62 @@ function ExplorerCard({ t }: { t: TournamentSummary }) {
         </div>
       </div>
     </Link>
+  );
+}
+
+// ── How it works ──
+const HOW_STEPS = [
+  {
+    number: '1',
+    title: 'Inspectez les paramètres',
+    description: "Consultez d'un coup d'œil la dotation exacte, le format (Solo, Duo, Squad), les plateformes éligibles, le système anti-triche et le calendrier complet.",
+    border: 'hover:border-indigo-500/40',
+    badge: 'bg-indigo-500/15 text-indigo-400',
+    delay: 0,
+  },
+  {
+    number: '2',
+    title: 'Obtenez votre Pass Joueur',
+    description: 'Remplissez votre pseudo en jeu et votre contact en moins de 20 secondes. Votre ticket unique est généré immédiatement et sauvegardé dans votre espace.',
+    border: 'hover:border-emerald-500/40',
+    badge: 'bg-emerald-500/15 text-emerald-400',
+    delay: 1,
+  },
+  {
+    number: '3',
+    title: 'Jouez & Remportez les lots',
+    description: "Présentez-vous à l'heure du check-in indiqué dans la timeline du concours, affrontez vos adversaires sous arbitrage officiel et recevez vos récompenses.",
+    border: 'hover:border-amber-500/40',
+    badge: 'bg-amber-500/15 text-amber-400',
+    delay: 2,
+  },
+] as const;
+
+export function HowItWorks() {
+  return (
+    <section id="comment-ca-marche" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/10">
+      <Reveal>
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <h2 className="font-display text-3xl font-bold text-white">Transparence totale en 3 étapes</h2>
+          <p className="text-slate-400 mt-2 text-sm sm:text-base">
+            Une expérience fluide pensée pour les joueurs exigeants : aucun paramètre caché, des règles claires et une validation instantanée.
+          </p>
+        </div>
+      </Reveal>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {HOW_STEPS.map((step) => (
+          <Reveal key={step.title} delay={step.delay}>
+            <div className={`p-6 rounded-2xl bg-arena-card border border-white/10 ${step.border} transition h-full`}>
+              <div className={`w-12 h-12 rounded-xl ${step.badge} flex items-center justify-center mb-4 font-display font-bold text-xl`}>
+                {step.number}
+              </div>
+              <h3 className="font-display text-xl font-bold text-white mb-2">{step.title}</h3>
+              <p className="text-sm text-slate-400 leading-relaxed">{step.description}</p>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+    </section>
   );
 }

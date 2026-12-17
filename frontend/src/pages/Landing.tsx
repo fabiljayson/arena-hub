@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import type { Paginated, Platform, TournamentDetail, TournamentSummary } from '../types';
 import { ErrorBox } from '../components/ui';
 import { Reveal, SkeletonCard } from '../components/primitives';
-import { ExplorerSection, HeroSpotlight } from '../components/landing';
+import { ExplorerSection, HeroSpotlight, HowItWorks } from '../components/landing';
 
 export default function Landing() {
   const [featured, setFeatured] = useState<TournamentSummary[]>([]);
@@ -51,6 +51,7 @@ export default function Landing() {
         </section>
       )}
       {!error && <ExplorerSection items={all} platforms={platforms} loading={loading} />}
+      {!error && <HowItWorks />}
     </div>
   );
 }
