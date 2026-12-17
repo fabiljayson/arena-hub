@@ -3,6 +3,7 @@ import { query, queryOne, transaction, txQuery, txQueryOne } from '../../databas
 import { notFound, unprocessable } from '../../utils/httpError.js';
 import { auditLog } from '../../services/audit.service.js';
 import { generateBracket, type Bracket, type BracketSide, type SeedingMethod } from './bracket.js';
+import { ensureBracketProgress } from '../matches/matches.service.js';
 
 // Statuts où un bracket peut être preview/généré/re-confirmé (versioning inclus)
 const BRACKET_STATUSES = ['participants_verified', 'ready_for_bracket', 'bracket_generated'];
@@ -213,6 +214,7 @@ export async function confirmBracket(tournamentId: number, userId: number, req: 
 
 /** Dernier bracket (draft ou confirmed) + matchs matérialisés pour visualisation. */
 export async function getBracket(tournamentId: number) {
+  await ensureBracketProgress(tournamentId);
   const bracket = await queryOne<{
     id: number; version: number; status: string; seeding_method: string;
     participant_count: number; bracket_size: number; rounds: number;

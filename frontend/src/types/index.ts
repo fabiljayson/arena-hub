@@ -230,8 +230,26 @@ export interface Match {
   scheduledAt?: string | null;
   bestOf?: number | null;
   streamUrl?: string | null;
+  bracketId?: number | null;
+  validatedAt?: string | null;
+  validatedBy?: number | null;
+  openDisputes?: number;
   createdAt: string;
   participants: MatchParticipant[];
+}
+
+export interface MatchDispute {
+  id: number;
+  matchId: number;
+  tournamentId: number;
+  openedBy: number;
+  openedByName?: string | null;
+  reason: string;
+  status: 'open' | 'upheld' | 'overturned';
+  resolutionNote?: string | null;
+  resolvedBy?: number | null;
+  resolvedAt?: string | null;
+  createdAt: string;
 }
 
 export interface RankingEntry {

@@ -114,3 +114,66 @@ Migration : `database/migrations/009_t3_brackets.sql`
 - Labels de tours : Finale, Demi-finales, Quarts, Huitièmes, etc.
 - Frontend : onglet « Tableau » dans TournamentManage (aperçu, draft,
   confirmation, régénération, `BracketBoard` par colonnes).
+
+---
+
+# Phase T4 — Workflow des matchs
+
+## Tables / colonnes (migration 010)
+
+### `match_disputes`
+- `match_id`, `tournament_id`, `opened_by`, `reason` (5–500),
+  `status` (`open|upheld|overturned`), `resolved_by/at`, `resolution_note`.
+
+### `matches` (colonnes ajoutées)
+- `validated_at`, `validated_by` — validation officielle du résultat.
+- `status` enum étendu avec `disputed` (réservé ; les litiges ouverts sont
+  suivis via `match_disputes`, le statut du match reste `completed`/`walkover`).
+
+## Progression automatique (`ensureBracketProgress`)
+
+Appelée avant chaque lecture de matchs (`GET /tournaments/:id/matches`,
+`GET /tournaments/:id/bracket`) et après chaque résultat — idempotente :
+
+- **BYE** : match bracket sans sources (`source_a/b_match_id IS NULL`) avec
+  exactement 1 participant → `completed` automatiquement, son seul
+  participant marqué `win`, vainqueur injecté dans le match en aval.
+- Match bracket sans sources et 0 participant → `void`.
+- Un match des tours suivants avec 1 participant et des sources non nulles
+  n'est **pas** un BYE : il attend son second qualifié.
+
+## Avancement
+
+- `submitResult` et `submitWalkover` appellent `advanceWinner` dans la même
+  transaction : le participant `result='win'` est inséré (ou mis à jour)
+  dans `match_participants` du match dont `source_a/b_match_id` pointe sur
+  le match courant, côté correspondant (a→1, b→2). `seed` propagé.
+- `revertAdvancement` retire ce participant si le match aval est encore
+  `scheduled` (annulation void, litige overturn).
+- `recomputeRankings` compte `completed` + `walkover`.
+
+## Endpoints
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| POST | `/matches/:id/walkover` | forfait, `{winnerSide: 1\|2}` (organisateur, check_in/in_progress) |
+| POST | `/matches/:id/validate` | validation officielle (organisateur, match terminé) |
+| POST | `/matches/:id/dispute` | ouvrir un litige (participant, match terminé, 1 max ouvert) |
+| GET | `/matches/:id/disputes` | liste des litiges du match |
+| POST | `/matches/disputes/:disputeId/resolve` | `{decision: uphold\|overturn, note?}` (organisateur) |
+
+## Règles litiges
+
+- `uphold` : résultat maintenu, dispute clos, notification au demandeur.
+- `overturn` : match → `scheduled`, scores/résultats effacés,
+  `validated_*` remis à NULL, avancement rétracté si le match aval n'a pas
+  commencé, classement recalculé.
+- BYE (1 participant) non contestable ; un seul litige `open` par match.
+- Notifications : ouverture → organisateur, résolution → demandeur.
+- `listMatches` expose `openDisputes` (compteur) et `validatedAt/By`.
+
+## Frontend
+
+- MatchesPanel : bouton « Forfait » (choix du côté), « Valider »,
+  badge litiges + panneau `MatchDisputes` (résolution avec note),
+  badge « validé », statuts match (Programmé/En direct/Forfait/Annulé).

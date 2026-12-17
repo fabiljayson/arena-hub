@@ -36,6 +36,19 @@ export const resultSchema = z.object({
   note: z.string().max(500).optional(),
 });
 
+export const walkoverSchema = z.object({
+  winnerSide: z.union([z.literal(1), z.literal(2)]),
+});
+
+export const disputeSchema = z.object({
+  reason: z.string().min(5).max(500),
+});
+
+export const resolveDisputeSchema = z.object({
+  decision: z.enum(['uphold', 'overturn']),
+  note: z.string().max(500).optional(),
+});
+
 export const publishResultsSchema = z.object({
   results: z.array(z.object({
     placement: z.number().int().min(1).max(10000),

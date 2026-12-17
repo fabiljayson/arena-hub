@@ -4,7 +4,7 @@ import { ArrowLeft, ClipboardList, Download, Dices, GitBranch, LogOut, Plus, Sea
 import { api, ApiRequestError, getAccessToken } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import type {
-  Match, MatchParticipant, OrganizerRegistration, ParticipantPage, RankingEntry, TournamentDetail,
+  Match, MatchDispute, MatchParticipant, OrganizerRegistration, ParticipantPage, RankingEntry, TournamentDetail,
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { RegistrationStatusBadge, StatusBadge } from '../../components/chrome';
@@ -250,6 +250,58 @@ function ParticipantsPanel({ tournamentId, status }: { tournamentId: number; sta
   );
 }
 
+// ── Litiges de match ────────────────────────────────────────────────
+// Liste + résolution organisateur (uphold/overturn)
+function MatchDisputes({ matchId, onResolved }: { matchId: number; onResolved: () => void }) {
+  const [items, setItems] = useState<MatchDispute[] | null>(null);
+  const [note, setNote] = useState('');
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const toast = useToast();
+
+  const load = useCallback(() => {
+    api<MatchDispute[]>(`/matches/${matchId}/disputes`).then(setItems).catch(() => setItems([]));
+  }, [matchId]);
+  useEffect(load, [load]);
+
+  async function resolve(id: number, decision: 'uphold' | 'overturn') {
+    setBusyId(id);
+    try {
+      await api(`/matches/disputes/${id}/resolve`, { method: 'POST', body: { decision, note: note || undefined } });
+      toast('success', decision === 'uphold' ? 'Résultat confirmé.' : 'Match rouvert — les scores ont été effacés.');
+      load(); onResolved();
+    } catch (e) { toast('error', msg(e)); } finally { setBusyId(null); }
+  }
+
+  if (!items?.length) return null;
+  return (
+    <div className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/5 p-3 space-y-2">
+      {items.map((d) => (
+        <div key={d.id} className="text-xs">
+          <p className="text-rose-200">
+            <span className="font-semibold">Litige #{d.id}</span> — {d.openedByName ?? `#${d.openedBy}`} : {d.reason}
+            <span className="ml-2 text-slate-500">{new Date(d.createdAt).toLocaleString('fr-FR')}</span>
+          </p>
+          {d.status !== 'open' ? (
+            <p className="text-slate-400 mt-0.5">
+              {d.status === 'upheld' ? 'Rejeté (résultat maintenu)' : 'Accepté (match rouvert)'}
+              {d.resolutionNote ? ` — ${d.resolutionNote}` : ''}
+            </p>
+          ) : (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <input className={`${inputCls} !py-1 text-xs flex-1 min-w-[180px]`} placeholder="Note de résolution (optionnel)"
+                value={note} onChange={(e) => setNote(e.target.value)} />
+              <Button size="sm" variant="ghost" className="!border-emerald-500/40 !text-emerald-300" disabled={busyId === d.id}
+                onClick={() => resolve(d.id, 'uphold')}>Maintenir</Button>
+              <Button size="sm" variant="ghost" className="!border-rose-500/40 !text-rose-300" disabled={busyId === d.id}
+                onClick={() => resolve(d.id, 'overturn')}>Annuler le résultat</Button>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ── Matchs / bracket ────────────────────────────────────────────────
 function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs: OrganizerRegistration[] }) {
   const [matches, setMatches] = useState<Match[] | null>(null);
@@ -259,6 +311,7 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
   const [busy, setBusy] = useState<number | null>(null);
   const [resultFor, setResultFor] = useState<number | null>(null);
   const [scores, setScores] = useState({ s1: '', s2: '' });
+  const [woFor, setWoFor] = useState<number | null>(null);
   const [form, setForm] = useState({ roundNumber: '1', label: '', bestOf: '1', scheduledAt: '', p1: '', p2: '' });
   const toast = useToast();
   const [deletingMatch, setDeletingMatch] = useState<number | null>(null);
@@ -267,6 +320,7 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
   const tid = tournament.id;
   const editable = ['registration_closed', 'check_in', 'in_progress'].includes(tournament.status);
   const canResult = tournament.status === 'in_progress';
+  const canWalkover = ['check_in', 'in_progress'].includes(tournament.status);
 
   const load = useCallback(() => {
     Promise.all([
@@ -314,6 +368,20 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
       await api(`/matches/${matchId}/result`, { method: 'POST', body: { scoreSide1: Number(scores.s1), scoreSide2: Number(scores.s2) } });
       setResultFor(null); setScores({ s1: '', s2: '' }); toast('success', 'Résultat enregistré.'); load();
     } catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
+  }
+
+  async function submitWalkover(matchId: number, winnerSide: 1 | 2) {
+    setBusy(matchId);
+    try {
+      await api(`/matches/${matchId}/walkover`, { method: 'POST', body: { winnerSide } });
+      setWoFor(null); toast('success', 'Forfait enregistré.'); load();
+    } catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
+  }
+
+  async function validateMatch(matchId: number) {
+    setBusy(matchId);
+    try { await api(`/matches/${matchId}/validate`, { method: 'POST' }); toast('success', 'Résultat validé.'); load(); }
+    catch (e) { toast('error', msg(e)); } finally { setBusy(null); }
   }
 
   async function confirmDeleteMatch() {
@@ -381,7 +449,19 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
                   </p>
                   {m.scheduledAt && <p className="text-xs text-slate-500">{new Date(m.scheduledAt).toLocaleString('fr-FR')}</p>}
                 </div>
-                <StatusBadge status={m.status} />
+                <div className="flex items-center gap-2">
+                  {(m.openDisputes ?? 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-rose-500/15 text-rose-300 border-rose-500/30">
+                      <Swords size={11} /> {m.openDisputes} litige{(m.openDisputes ?? 0) > 1 ? 's' : ''}
+                    </span>
+                  )}
+                  {m.validatedAt && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-emerald-500/10 text-emerald-300/80 border-emerald-500/20">
+                      <Trophy size={11} /> validé
+                    </span>
+                  )}
+                  <StatusBadge status={m.status} />
+                </div>
               </div>
               <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
                 {([1, 2] as const).map((side) => {
@@ -407,6 +487,18 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
                     Saisir résultat
                   </Button>
                 )}
+                {canWalkover && ['scheduled', 'live'].includes(m.status) && m.participants.length === 2 && (
+                  <Button size="sm" variant="ghost" className="!border-amber-500/40 !text-amber-300 hover:!bg-amber-500/10"
+                    onClick={() => setWoFor(woFor === m.id ? null : m.id)}>
+                    Forfait
+                  </Button>
+                )}
+                {(m.status === 'completed' || m.status === 'walkover') && !m.validatedAt && (
+                  <Button size="sm" variant="ghost" className="!border-sky-500/40 !text-sky-300 hover:!bg-sky-500/10"
+                    onClick={() => validateMatch(m.id)} disabled={busy === m.id}>
+                    Valider
+                  </Button>
+                )}
                 {editable && m.status !== 'completed' && m.status !== 'void' && (
                   <>
                     {m.status === 'live' && <Button size="sm" variant="ghost" onClick={() => act(m.id, 'scheduled')}>Reprogrammer</Button>}
@@ -415,6 +507,22 @@ function MatchesPanel({ tournament, regs }: { tournament: TournamentDetail; regs
                   </>
                 )}
               </div>
+              {woFor === m.id && (
+                <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-amber-200">Le vainqueur par forfait est :</span>
+                  {([1, 2] as const).map((side) => {
+                    const p = m.participants.find((x) => x.side === side);
+                    return (
+                      <Button key={side} size="sm" variant="ghost" className="!border-amber-500/40 !text-amber-300"
+                        disabled={busy === m.id || !p} onClick={() => submitWalkover(m.id, side)}>
+                        {p ? partLabel(p) : `Côté ${side}`}
+                      </Button>
+                    );
+                  })}
+                  <button onClick={() => setWoFor(null)} className="text-xs text-slate-500 hover:text-slate-300 px-1">Annuler</button>
+                </div>
+              )}
+              {(m.openDisputes ?? 0) > 0 && <MatchDisputes matchId={m.id} onResolved={load} />}
               {resultFor === m.id && (
                 <div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 flex flex-wrap items-end gap-3">
                   <Field label="Score côté 1">

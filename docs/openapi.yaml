@@ -840,7 +840,7 @@ paths:
   /matches/{id}/result:
     post:
       tags: [matches]
-      summary: Soumet le score d'un match (calcule W/L, classement)
+      summary: Soumet le score d'un match (calcule W/L, classement, avancement bracket)
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -850,13 +850,98 @@ paths:
           application/json:
             schema:
               type: object
-              required: [scoreA, scoreB]
+              required: [scoreSide1, scoreSide2]
               properties:
-                scoreA: { type: integer, minimum: 0 }
-                scoreB: { type: integer, minimum: 0 }
+                scoreSide1: { type: integer, minimum: 0 }
+                scoreSide2: { type: integer, minimum: 0 }
+                note: { type: string, maxLength: 500 }
       responses:
-        '200': { description: Résultat enregistré, participants notifiés }
+        '200': { description: Résultat enregistré, participants notifiés, vainqueur propagé }
         '422': { description: Match invalide ou match nul hors round-robin }
+
+  /matches/{id}/walkover:
+    post:
+      tags: [matches]
+      summary: Déclare un forfait (organisateur) — le côté gagnant avance
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [winnerSide]
+              properties:
+                winnerSide: { type: integer, enum: [1, 2] }
+      responses:
+        '200': { description: Forfait enregistré, statut walkover }
+        '403': { description: Non organisateur }
+        '422': { description: Match non éligible }
+
+  /matches/{id}/validate:
+    post:
+      tags: [matches]
+      summary: Valide officiellement un résultat (organisateur)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Résultat validé (validated_at/validated_by) }
+        '422': { description: Match non terminé }
+
+  /matches/{id}/dispute:
+    post:
+      tags: [matches]
+      summary: Ouvre un litige sur un match terminé (participant uniquement)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        '200': { description: Litige ouvert, organisateur notifié }
+        '403': { description: Non participant }
+        '422': { description: Match non terminé, BYE ou litige déjà ouvert }
+
+  /matches/{id}/disputes:
+    get:
+      tags: [matches]
+      summary: Liste les litiges d'un match
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Liste des litiges du match }
+
+  /matches/disputes/{disputeId}/resolve:
+    post:
+      tags: [matches]
+      summary: Résout un litige (organisateur) — uphold maintient, overturn rouvre le match
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: disputeId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [uphold, overturn] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Litige résolu }
+        '403': { description: Non organisateur }
+        '422': { description: Litige déjà résolu }
 
   /notifications:
     get:

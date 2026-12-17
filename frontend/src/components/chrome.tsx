@@ -10,6 +10,7 @@ const STATUS_LABELS: Record<string, string> = {
   participants_verified: 'Participants vérifiés', ready_for_bracket: 'Prêt pour le tableau',
   bracket_generated: 'Tableau généré', check_in: 'Check-in', in_progress: 'En cours',
   completed: 'Terminé', archived: 'Archivé', cancelled: 'Annulé',
+  scheduled: 'Programmé', live: 'En direct', walkover: 'Forfait', void: 'Annulé',
 };
 
 const REG_STATUS_LABELS: Record<string, string> = {
@@ -49,6 +50,10 @@ export function StatusBadge({ status }: { status: string }) {
     cancelled: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
     draft: 'bg-white/5 text-slate-500 border-white/10',
     archived: 'bg-white/5 text-slate-500 border-white/10',
+    scheduled: 'bg-white/10 text-slate-300 border-white/15',
+    live: 'bg-rose-500/15 text-rose-300 border-rose-500/30 animate-pulse',
+    walkover: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    void: 'bg-white/5 text-slate-500 border-white/10',
   };
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${styles[status] ?? styles.published}`}>

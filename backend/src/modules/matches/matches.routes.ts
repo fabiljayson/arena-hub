@@ -6,6 +6,7 @@ import { auditLog } from '../../services/audit.service.js';
 import * as svc from './matches.service.js';
 import {
   createMatchSchema, updateMatchSchema, resultSchema, publishResultsSchema,
+  walkoverSchema, disputeSchema, resolveDisputeSchema,
 } from './matches.validators.js';
 
 function isAdmin(req: Request) {
@@ -67,5 +68,42 @@ matchesRouter.post('/:id/result', authenticate, validate(resultSchema), async (r
       req.user!.id, Number(req.params.id),
       req.validatedBody as { scoreSide1: number; scoreSide2: number; note?: string },
       isAdmin(req), req) });
+  } catch (e) { next(e); }
+});
+
+matchesRouter.post('/:id/walkover', authenticate, validate(walkoverSchema), async (req, res, next) => {
+  try {
+    res.json({ data: await svc.submitWalkover(
+      req.user!.id, Number(req.params.id),
+      (req.validatedBody as { winnerSide: 1 | 2 }).winnerSide,
+      isAdmin(req), req) });
+  } catch (e) { next(e); }
+});
+
+matchesRouter.post('/:id/validate', authenticate, async (req, res, next) => {
+  try {
+    res.json({ data: await svc.validateResult(req.user!.id, Number(req.params.id), isAdmin(req), req) });
+  } catch (e) { next(e); }
+});
+
+matchesRouter.post('/:id/dispute', authenticate, validate(disputeSchema), async (req, res, next) => {
+  try {
+    res.json({ data: await svc.submitDispute(
+      req.user!.id, Number(req.params.id),
+      (req.validatedBody as { reason: string }).reason, req) });
+  } catch (e) { next(e); }
+});
+
+matchesRouter.get('/:id/disputes', async (req, res, next) => {
+  try {
+    res.json({ data: await svc.listMatchDisputes(Number(req.params.id)) });
+  } catch (e) { next(e); }
+});
+
+matchesRouter.post('/disputes/:disputeId/resolve', authenticate, validate(resolveDisputeSchema), async (req, res, next) => {
+  try {
+    const body = req.validatedBody as { decision: 'uphold' | 'overturn'; note?: string };
+    res.json({ data: await svc.resolveDispute(
+      req.user!.id, Number(req.params.disputeId), body.decision, body.note, isAdmin(req), req) });
   } catch (e) { next(e); }
 });
