@@ -116,7 +116,7 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           {user ? (
             <>
-              {(user.roles.includes('organizer') || user.roles.includes('admin')) && (
+              {user.roles.includes('organizer') && (
                 <Link to="/organisateur" className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition-colors">
                   <SlidersHorizontal size={15} />
                   <span className="hidden sm:inline">Studio Organisateur</span>
@@ -154,7 +154,7 @@ export function Navbar() {
           ))}
           {user ? (
             <>
-              {(user.roles.includes('organizer') || user.roles.includes('admin')) && (
+              {user.roles.includes('organizer') && (
                 <NavLink to="/organisateur" onClick={() => setOpen(false)}
                   className="flex items-center gap-2 py-2 px-2 rounded-lg text-indigo-300 font-semibold">
                   <SlidersHorizontal size={15} /> Studio Organisateur
