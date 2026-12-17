@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ShieldCheck, Ticket, Users, CalendarClock, Swords } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Ticket, Users, Swords } from 'lucide-react';
 import { api } from '../lib/api';
-import type { Game, Paginated, Platform, TournamentSummary } from '../types';
-import { TournamentCard, StatusBadge } from '../components/chrome';
+import type { Game, Paginated, Platform, TournamentDetail, TournamentSummary } from '../types';
+import { TournamentCard } from '../components/chrome';
 import { ErrorBox } from '../components/ui';
 import { Reveal, SkeletonCard } from '../components/primitives';
-import { GameArt } from '../lib/gameAssets';
+import { HeroSpotlight } from '../components/landing';
 
 const STEPS = [
   { icon: Users, title: 'Inscrivez-vous', desc: 'Choisissez un tournoi, renseignez votre pseudo en jeu et validez. Les places sont garanties par notre système transactionnel.' },
@@ -19,6 +19,7 @@ export default function Landing() {
   const [all, setAll] = useState<TournamentSummary[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [platforms, setPlatforms] = useState<Platform[]>([]);
+  const [detail, setDetail] = useState<TournamentDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
 
@@ -35,110 +36,27 @@ export default function Landing() {
 
   const spotlight = featured[0];
 
+  useEffect(() => {
+    if (!spotlight) return;
+    let cancelled = false;
+    api<TournamentDetail>(`/tournaments/${spotlight.slug}`)
+      .then((d) => { if (!cancelled) setDetail(d); })
+      .catch(() => { if (!cancelled) setDetail(null); });
+    return () => { cancelled = true; };
+  }, [spotlight]);
+
   return (
     <div>
-      {/* ── Hero ─────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden">
-        {/* Atmosphère d'arène : halos + grille dérivante */}
-        <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-          <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full bg-indigo-600/20 blur-[120px]" />
-          <div className="absolute top-20 -left-40 w-[420px] h-[420px] rounded-full bg-emerald-500/10 blur-[100px] animate-float-slow" />
-          <div className="absolute top-32 -right-40 w-[420px] h-[420px] rounded-full bg-indigo-500/10 blur-[100px] animate-float-slow" style={{ animationDelay: '-4.5s' }} />
-          <div
-            className="absolute inset-0 opacity-[0.13] animate-grid-drift"
-            style={{
-              backgroundImage:
-                'linear-gradient(rgba(148,163,184,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.35) 1px, transparent 1px)',
-              backgroundSize: '48px 48px',
-              maskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%)',
-              WebkitMaskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%)',
-            }}
-          />
-        </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16 text-center">
-          <Reveal>
-            <p className="inline-flex items-center gap-2.5 text-xs font-semibold tracking-wide text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-full px-4 py-1.5 backdrop-blur">
-              <span className="live-dot"><span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-400" /></span>
-              Plateforme de tournois esport
-            </p>
-          </Reveal>
-          <Reveal delay={1}>
-            <h1 className="mt-7 font-display text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.05]">
-              La scène des<br />
-              <span className="text-indigo-300">compétitions</span>
-            </h1>
-          </Reveal>
-          <Reveal delay={2}>
-            <p className="mt-6 text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
-              Inscrivez-vous aux plus grands tournois, formez votre équipe et décrochez votre Player Pass.
-              Tout est vérifié, transparent et centralisé.
-            </p>
-          </Reveal>
-          <Reveal delay={3}>
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-              <Link to="/tournois" className="btn btn-primary btn-lg">
-                Explorer les tournois <ArrowRight size={18} />
-              </Link>
-              <Link to="/faq" className="btn btn-ghost btn-lg">
-                Comment ça marche ?
-              </Link>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ── Spotlight ────────────────────────────────────────────── */}
       {loading && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
           <SkeletonCard className="h-56" />
         </section>
       )}
       {Boolean(error) && <div className="max-w-7xl mx-auto px-4"><ErrorBox error={error} /></div>}
-      {!loading && spotlight && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+      {!loading && !error && (
+        <section id="spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
           <Reveal>
-            <Link
-              to={`/tournois/${spotlight.slug}`}
-              className="group relative block rounded-3xl overflow-hidden border border-white/10 bg-arena-card card-hover"
-            >
-              {/* halo décoratif */}
-              <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-indigo-600/25 blur-[90px] group-hover:bg-indigo-500/35 transition-colors duration-500" aria-hidden="true" />
-              <GameArt slug={spotlight.gameSlug} name={spotlight.gameName} variant="banner"
-                className="absolute inset-y-0 right-0 w-full sm:w-3/5 opacity-30 sm:opacity-40 [mask-image:linear-gradient(to_right,transparent,black_35%)]"
-                imgClassName="object-cover object-right transition-transform duration-700 group-hover:scale-105" />
-              <div className="relative p-8 sm:p-12 lg:p-14">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gold-400">
-                    <Swords size={13} /> Tournoi à la une
-                  </span>
-                  <StatusBadge status={spotlight.status} />
-                </div>
-                <h2 className="mt-4 font-display text-3xl sm:text-5xl font-extrabold text-white group-hover:text-indigo-200 transition-colors leading-tight max-w-3xl">
-                  {spotlight.title}
-                </h2>
-                {spotlight.subtitle && (
-                  <p className="mt-4 text-slate-300/90 max-w-2xl text-base sm:text-lg leading-relaxed">{spotlight.subtitle}</p>
-                )}
-                <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-300">
-                  <span className="flex items-center gap-2">
-                    <CalendarClock size={16} className="text-indigo-400" />
-                    {spotlight.startsAt
-                      ? new Date(spotlight.startsAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-                      : 'Date à définir'}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <Users size={16} className="text-emerald-400" />
-                    {spotlight.spotsTaken}/{spotlight.maxParticipants} participants
-                  </span>
-                  <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-xs">{spotlight.gameName}</span>
-                  <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-xs">{spotlight.platformName}</span>
-                </div>
-                <span className="mt-8 inline-flex items-center gap-2 bg-indigo-600 group-hover:bg-indigo-500 text-white font-semibold px-6 py-3 rounded-xl transition-all duration-200 group-hover:shadow-[0_8px_24px_-8px_rgba(99,102,241,0.6)]">
-                  Voir le tournoi <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-0.5" />
-                </span>
-              </div>
-            </Link>
+            <HeroSpotlight featured={spotlight} detail={detail} />
           </Reveal>
         </section>
       )}
