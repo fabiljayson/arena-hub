@@ -4,6 +4,7 @@ import { forbidden, notFound, unprocessable } from '../../utils/httpError.js';
 import { auditLog } from '../../services/audit.service.js';
 import { generateBracket, type Bracket, type BracketSide, type SeedingMethod } from './bracket.js';
 import { ensureBracketProgress } from '../matches/matches.service.js';
+import { notifyTournamentParticipants } from '../tournaments/tournaments.service.js';
 
 // Statuts où un bracket peut être preview/généré/re-confirmé (versioning inclus)
 const BRACKET_STATUSES = ['participants_verified', 'ready_for_bracket', 'bracket_generated'];
@@ -209,6 +210,14 @@ export async function confirmBracket(tournamentId: number, userId: number, req: 
   });
 
   await auditLog(req, userId, 'bracket.confirm', 'tournament', tournamentId, result);
+  // Le tournoi passe en bracket_generated sans passer par transitionStatus :
+  // on notifie (et email) les participants ici, post-commit (T6).
+  const tt = await queryOne<{ title: string }>(
+    'SELECT title FROM tournaments WHERE id = ?', [tournamentId]);
+  const title = tt?.title ?? `Tournoi #${tournamentId}`;
+  await notifyTournamentParticipants(tournamentId, 'tournament.bracket_generated', title,
+    'Le tableau est généré — consultez votre premier match.',
+    { tournamentId }, `« ${title} »\n\nLe tableau est généré — consultez votre premier match.`);
   return result;
 }
 

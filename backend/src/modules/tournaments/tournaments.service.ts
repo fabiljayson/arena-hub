@@ -4,6 +4,7 @@ import { conflict, forbidden, notFound, unprocessable } from '../../utils/httpEr
 import { generatePassCode } from '../../utils/tokens.js';
 import { auditLog } from '../../services/audit.service.js';
 import { notifyUser } from '../../services/notify.service.js';
+import { enqueueEmail } from '../../services/jobQueue.service.js';
 
 // Statuts d'inscription qui occupent une place (pending réservable jusqu'au rejet)
 export const SPOT_STATUSES = ['pending', 'confirmed', 'checked_in'];
@@ -28,6 +29,29 @@ export const ALLOWED_TRANSITIONS: Record<string, string[]> = {
 
 const PUBLIC_STATUSES = ['published', 'registration_open', 'registration_closed', 'check_in', 'in_progress', 'completed'];
 const EDITABLE_STATUSES = ['draft', 'published', 'registration_open', 'registration_closed'];
+
+// ── Notifications participants (T6) ─────────────────────────────────
+const PARTICIPANT_NOTIFY_STATUSES = ['pending', 'confirmed', 'checked_in'];
+
+/** Notifie (et email via outbox) tous les inscrits d'un tournoi. Post-commit. */
+export async function notifyTournamentParticipants(
+  tournamentId: number, type: string, title: string, body: string,
+  data?: unknown, emailText?: string,
+) {
+  const rows = await query<{ user_id: number }>(
+    `SELECT DISTINCT user_id FROM registrations
+     WHERE tournament_id = ? AND status IN (${PARTICIPANT_NOTIFY_STATUSES.map(() => '?').join(',')})
+       AND user_id IS NOT NULL`,
+    [tournamentId, ...PARTICIPANT_NOTIFY_STATUSES]);
+  for (const r of rows) {
+    await notifyUser(Number(r.user_id), type, title, body, data);
+    if (emailText) {
+      await enqueueEmail(Number(r.user_id), type, {
+        subject: `Arena Hub — ${title}`, text: emailText,
+      });
+    }
+  }
+}
 
 function slugify(text: string): string {
   return text.toLowerCase()
@@ -278,9 +302,30 @@ export async function transitionStatus(userId: number, id: number, target: strin
   }
   await query(`UPDATE tournaments SET ${sets.join(', ')} WHERE id = ?`, [...params, id]);
   await auditLog(req, userId, `tournament.status.${target}`, 'tournament', id, { from: t.status, reason });
+
+  const tt = await queryOne<{ title: string }>('SELECT title FROM tournaments WHERE id = ?', [id]);
+  const title = tt?.title ?? `Tournoi #${id}`;
+
   if (target === 'cancelled') {
     await notifyUser(t.organizer_id, 'tournament.cancelled', 'Tournoi annulé',
       `Le tournoi #${id} a été annulé${reason ? ` : ${reason}` : ''}.`, { tournamentId: id });
+    await enqueueEmail(t.organizer_id, 'tournament.cancelled', {
+      subject: `Arena Hub — ${title} annulé`,
+      text: `Le tournoi « ${title} » a été annulé${reason ? ` : ${reason}` : ''}.`,
+    });
+  }
+
+  // Notifications + emails aux participants sur les étapes clés (T6)
+  const PARTICIPANT_EVENTS: Record<string, string> = {
+    bracket_generated: 'Le tableau est généré — consultez votre prochain match.',
+    in_progress: 'Le tournoi est lancé — les matchs vont commencer.',
+    completed: 'Le tournoi est terminé — consultez les résultats et le classement.',
+    cancelled: `Le tournoi a été annulé${reason ? ` : ${reason}` : ''}.`,
+  };
+  const evt = PARTICIPANT_EVENTS[target];
+  if (evt) {
+    await notifyTournamentParticipants(id, `tournament.${target}`, title, evt,
+      { tournamentId: id }, `« ${title} »\n\n${evt}`);
   }
   return getTournamentDetail(String(id));
 }

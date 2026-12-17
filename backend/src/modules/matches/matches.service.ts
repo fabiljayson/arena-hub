@@ -3,6 +3,7 @@ import { query, queryOne, transaction, txQuery, txQueryOne } from '../../databas
 import { forbidden, notFound, unprocessable } from '../../utils/httpError.js';
 import { getOwnedTournament } from '../tournaments/tournaments.service.js';
 import { auditLog } from '../../services/audit.service.js';
+import { enqueueEmail } from '../../services/jobQueue.service.js';
 
 // Statuts où l'organisateur peut gérer bracket/matchs
 const BRACKET_STATUSES = ['registration_closed', 'check_in', 'in_progress'];
@@ -229,7 +230,7 @@ export async function submitResult(
   }
   if (m.status === 'void') throw unprocessable('Match annulé');
 
-  const { notified } = await transaction(async (conn) => {
+  const { participantIds } = await transaction(async (conn) => {
     const locked = await txQuery<{ status: string }>(
       conn, 'SELECT status FROM matches WHERE id = ? FOR UPDATE', [matchId]);
     if (!locked.length) throw notFound('Match introuvable');
@@ -265,7 +266,7 @@ export async function submitResult(
     await recomputeRankings(conn, m.tournament_id);
 
     // Notifications aux participants (joueurs ou membres d'équipe)
-    const notified: number[] = [];
+    const participantIds: number[] = [];
     for (const p of [s1, s2]) {
       const uids = p.participant_type === 'user'
         ? [p.user_id!]
@@ -278,15 +279,26 @@ export async function submitResult(
           [uid, 'match.result', 'Résultat de match',
            `${label} — ${input.scoreSide1} vs ${input.scoreSide2}`,
            JSON.stringify({ matchId, tournamentId: m.tournament_id })]);
-        notified.push(uid);
+        participantIds.push(uid);
       }
     }
-    return { notified };
+    return { participantIds };
   });
+
+  // Auto-complétion si c'était le dernier match en cours
+  await ensureBracketProgress(m.tournament_id);
+
+  // Emails via outbox (post-commit)
+  for (const uid of participantIds) {
+    await enqueueEmail(uid, 'match.result', {
+      subject: 'Arena Hub — Résultat de match',
+      text: `Match #${matchId} : score ${input.scoreSide1} – ${input.scoreSide2}. Consultez votre espace joueur.`,
+    });
+  }
 
   await auditLog(req, userId, 'match.result', 'match', matchId,
     { scoreSide1: input.scoreSide1, scoreSide2: input.scoreSide2 });
-  return { id: matchId, status: 'completed', notified: notified.length };
+  return { id: matchId, status: 'completed', notified: participantIds.length };
 }
 
 // Reclassement complet à partir des matchs terminés (idempotent).
@@ -477,6 +489,7 @@ async function revertAdvancement(conn: mysql.PoolConnection, matchId: number) {
  * Idempotent ; appelé avant chaque lecture de matchs et après résultats.
  */
 export async function ensureBracketProgress(tournamentId: number) {
+  const completionRef: { value: { title: string; body: string; userIds: number[] } | null } = { value: null };
   await transaction(async (conn) => {
     for (let i = 0; i < 64; i++) {
       const byes = await txQuery<{ id: number }>(conn,
@@ -501,8 +514,60 @@ export async function ensureBracketProgress(tournamentId: number) {
          AND m.source_a_match_id IS NULL AND m.source_b_match_id IS NULL
          AND NOT EXISTS (SELECT 1 FROM match_participants mp WHERE mp.match_id = m.id)`,
       [tournamentId]);
+
+    // Auto-complétion (T6) : bracket confirmé et plus aucun match en cours
+    // → le tournoi passe à 'completed', champion annoncé, emails en file.
+    const t = await txQueryOne<{ status: string; title: string; organizer_id: number }>(conn,
+      'SELECT status, title, organizer_id FROM tournaments WHERE id = ?', [tournamentId]);
+    if (t?.status === 'in_progress') {
+      const hasBracket = await txQueryOne<{ x: number }>(conn,
+        'SELECT 1 AS x FROM matches WHERE tournament_id = ? AND bracket_id IS NOT NULL LIMIT 1',
+        [tournamentId]);
+      const open = await txQueryOne<{ c: number }>(conn,
+        `SELECT COUNT(*) AS c FROM matches WHERE tournament_id = ? AND status IN ('scheduled','live')`,
+        [tournamentId]);
+      if (hasBracket && Number(open?.c ?? 1) === 0) {
+        await txQuery(conn, `UPDATE tournaments SET status = 'completed' WHERE id = ?`, [tournamentId]);
+        const final = await txQueryOne<{
+          participant_type: string; name: string | null; tag: string | null;
+        }>(conn,
+          `SELECT mp.participant_type,
+                  COALESCE(u.display_name, u.username, tm.name) AS name, tm.tag
+           FROM matches m
+           JOIN match_participants mp ON mp.match_id = m.id AND mp.result = 'win'
+           LEFT JOIN users u ON u.id = mp.user_id
+           LEFT JOIN teams tm ON tm.id = mp.team_id
+           WHERE m.tournament_id = ? AND m.bracket_id IS NOT NULL
+             AND m.round_number = (SELECT MAX(round_number) FROM matches
+                                   WHERE tournament_id = ? AND bracket_id IS NOT NULL)
+           ORDER BY m.id DESC LIMIT 1`, [tournamentId, tournamentId]);
+        const champ = final?.name ? `${final.name}${final.tag ? ` (${final.tag})` : ''}` : null;
+        const body = `Le tournoi « ${t.title} » est terminé.${champ ? ` Vainqueur : ${champ}.` : ''}`;
+        const parts = await txQuery<{ user_id: number }>(conn,
+          `SELECT DISTINCT user_id FROM registrations
+           WHERE tournament_id = ? AND status IN ('pending','confirmed','checked_in')
+             AND user_id IS NOT NULL`, [tournamentId]);
+        const uids = new Set<number>(parts.map((p) => Number(p.user_id)));
+        uids.add(Number(t.organizer_id));
+        for (const uid of uids) {
+          await txQuery(conn,
+            `INSERT INTO notifications (user_id, type, title, body, data) VALUES (?,?,?,?,?)`,
+            [uid, 'tournament.completed', t.title, body, JSON.stringify({ tournamentId })]);
+        }
+        completionRef.value = { title: t.title, body, userIds: [...uids] };
+      }
+    }
     await recomputeRankings(conn, tournamentId);
   });
+  // Emails post-commit via l'outbox (jamais dans la transaction)
+  const completion = completionRef.value;
+  if (completion) {
+    for (const uid of completion.userIds) {
+      await enqueueEmail(uid, 'tournament.completed', {
+        subject: `Arena Hub — ${completion.title} terminé`, text: completion.body,
+      });
+    }
+  }
 }
 
 // ── Walkover ────────────────────────────────────────────────────────
@@ -518,7 +583,7 @@ export async function submitWalkover(
     throw unprocessable(`Walkover impossible sur un match « ${m.status} »`);
   }
 
-  await transaction(async (conn) => {
+  const { participantIds } = await transaction(async (conn) => {
     const parts = await txQuery<MpRow>(conn,
       `SELECT side, participant_type, user_id, team_id, seed, result, score
        FROM match_participants WHERE match_id = ?`, [matchId]);
@@ -535,6 +600,7 @@ export async function submitWalkover(
     await recomputeRankings(conn, m.tournament_id);
 
     // Notifie les deux camps
+    const participantIds: number[] = [];
     for (const p of [winner, loser]) {
       const uids = p.participant_type === 'user'
         ? [p.user_id!]
@@ -546,9 +612,18 @@ export async function submitWalkover(
           [uid, 'match.walkover', 'Walkover',
            `Match #${matchId} — ${p.side === winnerSide ? 'vous gagnez' : 'vous perdez'} par forfait`,
            JSON.stringify({ matchId, tournamentId: m.tournament_id })]);
+        participantIds.push(uid);
       }
     }
+    return { participantIds };
   });
+  await ensureBracketProgress(m.tournament_id);
+  for (const uid of participantIds) {
+    await enqueueEmail(uid, 'match.walkover', {
+      subject: 'Arena Hub — Forfait',
+      text: `Match #${matchId} : un forfait a été déclaré. Consultez votre espace joueur.`,
+    });
+  }
   await auditLog(req, userId, 'match.walkover', 'match', matchId, { winnerSide });
   return { id: matchId, status: 'walkover' };
 }
@@ -584,8 +659,8 @@ export async function submitDispute(
     `SELECT id FROM match_disputes WHERE match_id = ? AND status = 'open' LIMIT 1`, [matchId]);
   if (open) throw unprocessable('Un litige est déjà ouvert sur ce match');
 
-  const t = await queryOne<{ organizer_id: number }>(
-    'SELECT organizer_id FROM tournaments WHERE id = ?', [m.tournament_id]);
+  const t = await queryOne<{ organizer_id: number; title: string }>(
+    'SELECT organizer_id, title FROM tournaments WHERE id = ?', [m.tournament_id]);
   const disputeId = await transaction(async (conn) => {
     const [res] = await conn.query(
       `INSERT INTO match_disputes (match_id, tournament_id, opened_by, reason)
@@ -600,6 +675,12 @@ export async function submitDispute(
     }
     return id;
   });
+  if (t?.organizer_id && t.organizer_id !== userId) {
+    await enqueueEmail(t.organizer_id, 'match.dispute', {
+      subject: `Arena Hub — Litige : ${t.title}`,
+      text: `Le match #${matchId} du tournoi « ${t.title} » est contesté : ${reason}`,
+    });
+  }
   await auditLog(req, userId, 'match.dispute.open', 'match', matchId, { disputeId });
   return { id: disputeId, matchId, status: 'open' };
 }
@@ -636,6 +717,10 @@ export async function resolveDispute(
       await txQuery(conn,
         'UPDATE match_participants SET score = NULL, result = NULL WHERE match_id = ?', [d.match_id]);
       await revertAdvancement(conn, d.match_id);
+      // Un match rouvert après auto-complétion → le tournoi repart en cours
+      await txQuery(conn,
+        `UPDATE tournaments SET status='in_progress' WHERE id=? AND status='completed'`,
+        [d.tournament_id]);
       await txQuery(conn,
         `UPDATE match_disputes SET status='overturned', resolved_by=?, resolved_at=NOW(), resolution_note=? WHERE id=?`,
         [userId, note ?? null, disputeId]);
@@ -655,6 +740,12 @@ export async function resolveDispute(
          JSON.stringify({ matchId: d.match_id, disputeId, tournamentId: d.tournament_id })]);
     }
   });
+  if (d.opened_by !== userId) {
+    await enqueueEmail(d.opened_by, 'match.dispute.resolved', {
+      subject: 'Arena Hub — Litige résolu',
+      text: `Votre contestation du match #${d.match_id} a été ${decision === 'uphold' ? 'rejetée' : 'acceptée'}.`,
+    });
+  }
   await auditLog(req, userId, `match.dispute.${decision}`, 'match', d.match_id, { disputeId });
   return { id: disputeId, status: decision === 'uphold' ? 'upheld' : 'overturned' };
 }

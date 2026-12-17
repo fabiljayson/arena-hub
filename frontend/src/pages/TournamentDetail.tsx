@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { CalendarClock, MapPin, MonitorPlay, Ticket, Users, Wallet, ArrowLeft } from 'lucide-react';
 import { api, ApiRequestError } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
-import type { Team, TournamentDetail as TD } from '../types';
+import type { RankingEntry, Team, TournamentDetail as TD } from '../types';
 import { StatusBadge } from '../components/chrome';
 import { ErrorBox, EmptyState, inputCls, Field, selectCls } from '../components/ui';
 import { Button, Reveal, SkeletonTable, useToast } from '../components/primitives';
@@ -63,6 +63,39 @@ function BracketTab({ tournamentId }: { tournamentId: number }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-arena-card/60 p-5">
       <BracketBoard groups={apiMatchesToGroups(data.matches)} compact />
+    </div>
+  );
+}
+
+// ── Classement live (standings) ─────────────────────────────────────
+function RankingsBlock({ tournamentId }: { tournamentId: number }) {
+  const [rows, setRows] = useState<RankingEntry[] | null>(null);
+  useEffect(() => {
+    api<{ items: RankingEntry[] }>(`/tournaments/${tournamentId}/rankings`)
+      .then((r) => setRows(r.items)).catch(() => setRows([]));
+  }, [tournamentId]);
+  if (!rows?.length) return null;
+  return (
+    <div className="rounded-2xl border border-white/10 overflow-hidden">
+      <div className="px-4 py-3 bg-white/5">
+        <h3 className="font-display font-bold text-white text-sm">Classement</h3>
+      </div>
+      <table className="w-full text-sm">
+        <thead className="text-slate-400 text-[11px] uppercase tracking-[0.12em]">
+          <tr><th className="text-left px-4 py-2.5 font-semibold">#</th><th className="text-left px-4 py-2.5 font-semibold">Participant</th><th className="text-left px-4 py-2.5 font-semibold">Pts</th><th className="text-left px-4 py-2.5 font-semibold">V</th><th className="text-left px-4 py-2.5 font-semibold">D</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={`${r.entityType}-${r.entityId}`} className="border-t border-white/5">
+              <td className="px-4 py-2.5 text-slate-400">{i + 1}</td>
+              <td className="px-4 py-2.5 text-slate-200">{r.entityType === 'team' ? `${r.teamName} ${r.teamTag ? `(${r.teamTag})` : ''}` : (r.userDisplayName ?? r.userName)}</td>
+              <td className="px-4 py-2.5 font-semibold text-gold-300 tabular-nums">{r.points}</td>
+              <td className="px-4 py-2.5 text-emerald-300 tabular-nums">{r.wins}</td>
+              <td className="px-4 py-2.5 text-rose-300 tabular-nums">{r.losses}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -300,7 +333,8 @@ export default function TournamentDetail() {
         )}
         {tab === 'tableau' && <BracketTab tournamentId={t.id} />}
         {tab === 'resultats' && (
-          t.results.length ? (
+          <div className="space-y-6">
+          {t.results.length ? (
             <div className="rounded-2xl border border-white/10 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -330,7 +364,11 @@ export default function TournamentDetail() {
                 </table>
               </div>
             </div>
-          ) : <EmptyState title="Résultats pas encore publiés" hint="Ils le seront à la fin du tournoi." />
+          ) : <EmptyState title="Résultats pas encore publiés" hint="Ils le seront à la fin du tournoi." />}
+          {!t.results.length && ['in_progress', 'completed'].includes(t.status) && (
+            <RankingsBlock tournamentId={t.id} />
+          )}
+          </div>
         )}
       </div>
     </div>

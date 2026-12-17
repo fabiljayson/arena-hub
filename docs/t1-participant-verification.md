@@ -200,3 +200,38 @@ Appelée avant chaque lecture de matchs (`GET /tournaments/:id/matches`,
   bouton « Contester ce résultat » (formulaire motif → `POST /matches/:id/dispute`).
 - `TournamentDetail` : onglet « Tableau » affichant le `BracketBoard`
   public dès que le bracket est confirmé.
+
+---
+
+# Phase T6 — Fin de tournoi, standings, notifications email
+
+## Auto-complétion
+
+`ensureBracketProgress` (déjà appelé avant chaque lecture de matchs et après
+chaque résultat/walkover) détecte : tournoi `in_progress` + au moins un match
+bracket + aucun match `scheduled`/`live` → `UPDATE tournaments SET
+status='completed'` dans la même transaction, puis :
+
+- notification `tournament.completed` (avec nom du champion = vainqueur du
+  dernier tour) à tous les inscrits `pending`/`confirmed`/`checked_in`
+  (user_id capitaine pour les équipes) + organisateur ;
+- emails via `notification_jobs` **post-commit** (`enqueueEmail`).
+
+Un litige `overturn` sur un match rouvert repasse le tournoi
+`completed` → `in_progress`.
+
+## Emails (outbox `notification_jobs`)
+
+Branchés sur : transitions `bracket_generated`/`in_progress`/`completed`/
+`cancelled` (participants + organisateur), `bracket.confirm` (participants),
+`match.result`, `match.walkover`, `match.dispute` (→ organisateur),
+`match.dispute.resolved` (→ demandeur), inscriptions (déjà en place :
+pending/approved/rejected). Tous les emails passent par
+`enqueueEmail(userId, kind, {subject, text})` — jamais dans une transaction.
+
+## Standings
+
+- `GET /tournaments/:id/rankings` (existant) = pointsV/D depuis les matchs
+  `completed`/`walkover` — affiché dans MatchesPanel et désormais dans
+  TournamentDetail > Résultats (fallback quand aucun podium officiel).
+- Podium officiel : `PUT /tournaments/:id/results` (existant).
