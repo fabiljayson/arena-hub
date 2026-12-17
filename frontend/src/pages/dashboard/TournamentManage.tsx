@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, Download, LogOut, Plus, Search, Swords, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Download, Dices, GitBranch, LogOut, Plus, Search, Swords, Trophy, X } from 'lucide-react';
 import { api, ApiRequestError, getAccessToken } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import type {
@@ -8,6 +8,7 @@ import type {
 } from '../../types';
 import { PageHeader, ErrorBox, EmptyState, Field, inputCls } from '../../components/ui';
 import { RegistrationStatusBadge, StatusBadge } from '../../components/chrome';
+import { BracketBoard, apiMatchesToGroups, payloadToGroups, RoundNames, type ApiBracketMatch, type PreviewPayload } from '../../components/bracket';
 import { Button, ConfirmDialog, DashShell, SkeletonTable, useToast, useBodyClass } from '../../components/primitives';
 
 function msg(e: unknown) {
@@ -543,6 +544,130 @@ function ResultsPanel({ tournament, regs }: { tournament: TournamentDetail; regs
   );
 }
 
+// ── Tableau (bracket) ───────────────────────────────────────────────
+interface BracketData {
+  id: number; version: number; status: string; seedingMethod: string;
+  participantCount: number; bracketSize: number; rounds: number;
+  payload: PreviewPayload; confirmedAt: string | null;
+  matches: ApiBracketMatch[];
+}
+
+const SEEDING_METHODS = [
+  ['standard', 'Standard (têtes de série)'],
+  ['snake', 'Serpentin'],
+  ['random', 'Aléatoire'],
+] as const;
+
+function BracketPanel({ tournamentId, status }: { tournamentId: number; status: string }) {
+  const [bracket, setBracket] = useState<BracketData | null | undefined>(undefined);
+  const [preview, setPreview] = useState<PreviewPayload | null>(null);
+  const [method, setMethod] = useState<'standard' | 'snake' | 'random'>('standard');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const toast = useToast();
+
+  const load = useCallback(() => {
+    api<BracketData | null>(`/tournaments/${tournamentId}/bracket`)
+      .then(setBracket).catch(setError);
+  }, [tournamentId]);
+  useEffect(load, [load]);
+
+  async function act(kind: 'preview' | 'generate' | 'confirm') {
+    setBusy(kind); setError(null);
+    try {
+      if (kind === 'preview') {
+        const res = await api<{ payload: PreviewPayload }>(`/tournaments/${tournamentId}/bracket/preview`,
+          { method: 'POST', body: { seedingMethod: method } });
+        setPreview(res.payload);
+      } else if (kind === 'generate') {
+        const res = await api<{ payload: PreviewPayload; version: number }>(`/tournaments/${tournamentId}/bracket/generate`,
+          { method: 'POST', body: { seedingMethod: method } });
+        setPreview(res.payload);
+        toast('success', `Draft v${res.version} généré.`);
+        load();
+      } else {
+        await api(`/tournaments/${tournamentId}/bracket/confirm`, { method: 'POST' });
+        toast('success', 'Bracket confirmé — matchs générés.');
+        setPreview(null);
+        load();
+      }
+    } catch (e) { setError(e); toast('error', msg(e)); } finally { setBusy(null); }
+  }
+
+  if (bracket === undefined) return error ? <ErrorBox error={error} onRetry={load} /> : <SkeletonTable />;
+
+  const canGenerate = ['participants_verified', 'ready_for_bracket', 'bracket_generated'].includes(status);
+
+  // Bracket confirmé → visualisation des matchs matérialisés
+  if (bracket && bracket.status === 'confirmed') {
+    const groups = apiMatchesToGroups(bracket.matches);
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-slate-400">
+          <GitBranch size={15} className="text-indigo-300" />
+          <span>Version {bracket.version} · {bracket.seedingMethod} · {bracket.participantCount} participants</span>
+          {bracket.confirmedAt && <span>· confirmé le {new Date(bracket.confirmedAt).toLocaleDateString('fr-FR')}</span>}
+        </div>
+        <BracketBoard groups={groups} />
+        {canGenerate && (
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 flex flex-wrap items-center gap-3">
+            <p className="text-sm text-slate-400">Régénérer une nouvelle version (l'ancienne sera remplacée) :</p>
+            <select className={`${inputCls} w-auto`} value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
+              {SEEDING_METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+            <Button size="sm" variant="ghost" onClick={() => act('generate')} disabled={busy !== null}>
+              {busy === 'generate' ? '…' : 'Nouveau draft'}
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Draft existant ou aperçu → preview + confirmation
+  const shownPayload = preview ?? bracket?.payload ?? null;
+  return (
+    <div className="space-y-4">
+      {error ? <ErrorBox error={error} /> : null}
+      {!canGenerate ? (
+        <EmptyState title="Bracket non disponible"
+          hint="Le bracket peut être généré une fois les participants vérifiés (statut « participants vérifiés » ou « prêt pour le tableau »)." />
+      ) : (
+        <>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 flex flex-wrap items-center gap-3">
+            <label className="text-sm text-slate-400">Méthode de seeding :</label>
+            <select className={`${inputCls} w-auto`} value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
+              {SEEDING_METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+            <Button size="sm" variant="ghost" onClick={() => act('preview')} disabled={busy !== null}>
+              <Dices size={13} /> {busy === 'preview' ? '…' : 'Aperçu'}
+            </Button>
+            <Button size="sm" onClick={() => act('generate')} disabled={busy !== null}>
+              {busy === 'generate' ? '…' : bracket?.status === 'draft' ? 'Recharger le draft' : 'Générer le draft'}
+            </Button>
+            {bracket?.status === 'draft' && (
+              <Button size="sm" className="!bg-emerald-600 hover:!bg-emerald-500" onClick={() => act('confirm')} disabled={busy !== null}>
+                {busy === 'confirm' ? '…' : 'Confirmer et générer les matchs'}
+              </Button>
+            )}
+            {bracket?.status === 'draft' && (
+              <span className="text-xs text-amber-300">Draft v{bracket.version} en attente de confirmation</span>
+            )}
+          </div>
+          {shownPayload && (
+            <>
+              <p className="text-sm text-slate-400">
+                {bracket?.participantCount ?? ''} participants · tableau de {shownPayload.size} · {shownPayload.byes} bye(s)
+              </p>
+              <BracketBoard groups={payloadToGroups(shownPayload, RoundNames(shownPayload.rounds))} />
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 // ── Page ────────────────────────────────────────────────────────────
 export default function TournamentManage() {
   useBodyClass('bg-solid');
@@ -552,7 +677,7 @@ export default function TournamentManage() {
   const [t, setT] = useState<TournamentDetail | null>(null);
   const [regs, setRegs] = useState<OrganizerRegistration[]>([]);
   const [error, setError] = useState<unknown>(null);
-  const [tab, setTab] = useState<'inscriptions' | 'matchs' | 'resultats'>('inscriptions');
+  const [tab, setTab] = useState<'inscriptions' | 'tableau' | 'matchs' | 'resultats'>('inscriptions');
   const toast = useToast();
 
   const load = useCallback(() => {
@@ -571,6 +696,7 @@ export default function TournamentManage() {
 
   const tabs = [
     { id: 'inscriptions', label: `Inscriptions (${regs.length})`, icon: ClipboardList },
+    { id: 'tableau', label: 'Tableau', icon: GitBranch },
     { id: 'matchs', label: 'Matchs & classements', icon: Swords },
     { id: 'resultats', label: `Résultats (${t.results.length})`, icon: Trophy },
   ] as const;
@@ -601,6 +727,7 @@ export default function TournamentManage() {
       )}>
         <div key={tab} className="page-enter">
           {tab === 'inscriptions' && <ParticipantsPanel tournamentId={tid} status={t.status} />}
+          {tab === 'tableau' && <BracketPanel tournamentId={tid} status={t.status} />}
           {tab === 'matchs' && <MatchesPanel tournament={t} regs={regs} />}
           {tab === 'resultats' && <ResultsPanel tournament={t} regs={regs} />}
         </div>

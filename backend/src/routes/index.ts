@@ -13,6 +13,7 @@ import { notificationsRouter } from '../modules/notifications/notifications.rout
 import { reportsRouter } from '../modules/reports/reports.routes.js';
 import { uploadsRouter } from '../modules/uploads/uploads.routes.js';
 import { tournamentMatchesRouter, matchesRouter } from '../modules/matches/matches.routes.js';
+import { bracketsRouter } from '../modules/brackets/brackets.routes.js';
 
 export const apiRouter = Router();
 
@@ -26,6 +27,7 @@ apiRouter.use('/legal', legalRouter);
 apiRouter.use('/catalog', catalogRouter);
 apiRouter.use('/tournaments', tournamentsRouter);
 apiRouter.use('/tournaments', tournamentMatchesRouter);
+apiRouter.use('/', bracketsRouter);
 apiRouter.use('/matches', matchesRouter);
 apiRouter.use('/', registrationsRouter);
 apiRouter.use('/player-passes', playerPassesRouter);

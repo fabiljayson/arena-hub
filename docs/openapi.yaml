@@ -489,6 +489,72 @@ paths:
         '200': { description: "Statut mis à jour, joueur notifié (+ email en file)" }
         '400': { description: Motif manquant pour rejected/disqualified }
 
+  /tournaments/{id}/bracket/preview:
+    post:
+      tags: [brackets]
+      summary: Aperçu du bracket généré (rien persisté)
+      description: "Statuts requis : participants_verified, ready_for_bracket, bracket_generated. ≥2 participants confirmés."
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                seedingMethod: { type: string, enum: [standard, snake, random], default: standard }
+      responses:
+        '200': { description: "{ payload, participants } — structure Bracket sérialisée" }
+        '403': { description: Non propriétaire }
+        '422': { description: Statut incompatible / <2 participants }
+
+  /tournaments/{id}/bracket/generate:
+    post:
+      tags: [brackets]
+      summary: Génère le draft de bracket (idempotent — un seul draft actif)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                seedingMethod: { type: string, enum: [standard, snake, random], default: standard }
+      responses:
+        '200': { description: "{ bracketId, version, seedingMethod, payload, reused }" }
+        '403': { description: Non propriétaire }
+        '422': { description: Statut incompatible / <2 participants }
+
+  /tournaments/{id}/bracket/confirm:
+    post:
+      tags: [brackets]
+      summary: Confirme le draft — matérialise les matchs, versionne, passe en bracket_generated
+      description: >-
+        Transactionnel : supprime les matchs existants, insère les matchs du bracket
+        (round_number, position, label, sources inter-tours), marque les versions
+        précédentes 'superseded', le draft 'confirmed', le tournoi 'bracket_generated'.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "{ bracketId, version, matchCount }" }
+        '403': { description: Non propriétaire }
+        '422': { description: Aucun draft / statut incompatible }
+
+  /tournaments/{id}/bracket:
+    get:
+      tags: [brackets]
+      summary: Dernier bracket (draft ou confirmed) + matchs matérialisés
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: "{ id, version, status, seedingMethod, payload, matches[] } ou null" }
+        '403': { description: Non propriétaire }
+
   /player-passes/verify:
     get:
       tags: [player-passes]

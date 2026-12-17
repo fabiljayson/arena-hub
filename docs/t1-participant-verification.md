@@ -61,3 +61,56 @@ Migration : `database/migrations/008_t1_participant_verification.sql`
 - **Notifications** : `registration.pending|confirmed|cancelled|rejected|
   disqualified|waitlisted`, `checkin.confirmed`, `tournament.capacity_reached`,
   `tournament.registration_closed`.
+
+---
+
+# T3 — Bracket : preview, génération, confirmation, versioning
+
+Migration : `database/migrations/009_t3_brackets.sql`
+(rollback : `database/migrations/down/009_t3_brackets.sql`).
+
+## Tables / colonnes
+
+### `tournament_brackets`
+- `tournament_id`, `version` (unique par tournoi), `status`
+  (`draft` → `confirmed` → `superseded`), `seeding_method`
+  (`standard|snake|random`), `participant_count`, `bracket_size`, `rounds`,
+  `payload` JSON (structure complète avec participants résolus),
+  `created_by`, `confirmed_at`.
+
+### `matches` (colonnes ajoutées)
+- `bracket_id` → `tournament_brackets.id`
+- `source_a_match_id`, `source_b_match_id` → self-FK `matches.id`
+  (alimentation depuis le tour précédent ; NULL pour le premier tour)
+
+## Algorithme (`backend/src/modules/brackets/bracket.ts`, pur)
+
+- `generateBracket(n, method)` → taille = prochaine puissance de 2, BYE
+  automatiques pour les seeds > n, `bye` flag par match du tour 1.
+- Seeds : `standard` (interleave récursif 1vN, 2vN-1…), `snake` (serpentin
+  sur les cellules paire/côté), `random` (Fisher-Yates, seed reproductible).
+- Structure : `matches[]` avec sides `participant|match|empty`.
+
+## Endpoints
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| POST | `/tournaments/:id/bracket/preview` | aperçu sans persistance |
+| POST | `/tournaments/:id/bracket/generate` | crée/réutilise le draft (idempotent) |
+| POST | `/tournaments/:id/bracket/confirm` | matérialise les matchs + `bracket_generated` |
+| GET | `/tournaments/:id/bracket` | dernier bracket + matchs (visu) |
+
+## Règles
+
+- Génération autorisée aux statuts `participants_verified`,
+  `ready_for_bracket`, `bracket_generated` (re-génération = nouvelle version).
+- Un seul `draft` actif : `generate` le renvoie tel quel (`reused: true`).
+- `confirm` est transactionnel + `FOR UPDATE` sur le tournoi : supprime les
+  matchs existants, insère round/position/label/sources, passe les anciens
+  confirmed en `superseded`. Sans draft → 422.
+- Participants = inscriptions `confirmed`/`checked_in`, seed = ordre
+  d'inscription (`registered_at`).
+- Matchs BYE matérialisés avec un seul participant (auto-avancée en T4).
+- Labels de tours : Finale, Demi-finales, Quarts, Huitièmes, etc.
+- Frontend : onglet « Tableau » dans TournamentManage (aperçu, draft,
+  confirmation, régénération, `BracketBoard` par colonnes).
