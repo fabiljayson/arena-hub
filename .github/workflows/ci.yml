@@ -8,6 +8,11 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    env:
+      DB_NAME: arena_hub_test
+      DB_PASSWORD: arena_test_password
+      JWT_SECRET: ci-test-secret-not-for-production
+      BCRYPT_ROUNDS: 4
     services:
       mysql:
         image: mysql:8.4
@@ -28,14 +33,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:migrate
-        env:
-          DB_NAME: arena_hub_test
-          DB_PASSWORD: arena_test_password
-          JWT_SECRET: ci-test-secret
       - run: npm run db:seed
-        env:
-          DB_NAME: arena_hub_test
-          DB_PASSWORD: arena_test_password
       - run: npm run test -w backend
       - run: npm run build -w backend
 

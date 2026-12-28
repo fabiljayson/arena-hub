@@ -314,9 +314,9 @@ async function recomputeRankings(
   await txQuery(conn, 'DELETE FROM rankings WHERE tournament_id = ?', [tournamentId]);
   await txQuery(conn,
     `INSERT INTO rankings (tournament_id, entity_type, entity_id, user_id, team_id, points, wins, losses)
-     SELECT m.tournament_id, mp.participant_type, COALESCE(mp.user_id, mp.team_id),
-            CASE WHEN mp.participant_type = 'user' THEN mp.user_id END,
-            CASE WHEN mp.participant_type = 'team' THEN mp.team_id END,
+     SELECT MAX(m.tournament_id), mp.participant_type, COALESCE(mp.user_id, mp.team_id),
+            MAX(CASE WHEN mp.participant_type = 'user' THEN mp.user_id END),
+            MAX(CASE WHEN mp.participant_type = 'team' THEN mp.team_id END),
             SUM(CASE mp.result WHEN 'win' THEN 3 WHEN 'draw' THEN 1 ELSE 0 END),
             SUM(mp.result = 'win'),
             SUM(mp.result = 'loss')
